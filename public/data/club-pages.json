@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29T14:51:18.323Z",
+ "generatedAt": "2026-12-06T14:58:44.645Z",
  "clubs": {
   "Atlanta Harlequins Women": {
    "slug": "atlanta-harlequins",
@@ -34,7 +34,7 @@
   "Baltimore Flamingos-Ferals Women": {
    "slug": null,
    "crest": null,
-   "checkedAt": "2026-11-29T14:51:12.297Z"
+   "checkedAt": "2026-12-06T14:58:39.686Z"
   },
   "Belmont Shore": {
    "slug": "belmont-shore-rugby",
@@ -219,7 +219,7 @@
   "New York Women": {
    "slug": null,
    "crest": "https://dpf0m541u9zk8.cloudfront.net/ru/team/91308.png?v=1712805330200",
-   "checkedAt": "2026-11-29T14:51:18.323Z"
+   "checkedAt": "2026-12-06T14:58:44.645Z"
   },
   "Newport News": {
    "slug": "newport-news",
