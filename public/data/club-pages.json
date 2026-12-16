@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-13T20:42:59.386Z",
+ "generatedAt": "2026-12-16T01:48:35.856Z",
  "clubs": {
   "Atlanta Harlequins Women": {
    "slug": "atlanta-harlequins",
@@ -264,7 +264,7 @@
   "NOVA": {
    "slug": "northern-virginia-men",
    "crest": "https://dpf0m541u9zk8.cloudfront.net/ru/team/91262.png?v=1712692560036",
-   "checkedAt": "2026-11-15T13:15:29.563Z"
+   "checkedAt": "2026-12-16T01:48:32.158Z"
   },
   "NOVA Men": {
    "slug": "nova",
@@ -294,7 +294,7 @@
   "Pax River": {
    "slug": null,
    "crest": null,
-   "checkedAt": "2026-12-08T17:31:16.441Z"
+   "checkedAt": "2026-12-16T01:48:35.856Z"
   },
   "Philadelphia": {
    "slug": "philadelphia-rugby",
