@@ -1,14 +1,14 @@
 {
   "scores": {
-    "updatedAt": "2026-11-12T14:24:19.981Z",
+    "updatedAt": "2026-12-18T11:49:58.904Z",
     "format": 3
   },
   "standings": {
-    "updatedAt": "2026-11-30T17:57:37.964Z",
+    "updatedAt": "2026-12-18T11:49:59.793Z",
     "format": 2
   },
   "players": {
-    "updatedAt": "2026-12-17T12:11:04.873Z",
+    "updatedAt": "2026-12-18T11:50:03.388Z",
     "format": 9
   },
   "crests": {
@@ -20,7 +20,7 @@
     "format": 3
   },
   "matches": {
-    "updatedAt": "2026-11-23T16:59:29.807Z",
+    "updatedAt": "2026-12-18T11:50:03.220Z",
     "format": 1
   }
 }
