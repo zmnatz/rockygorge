@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-19T11:20:24.271Z",
+ "generatedAt": "2026-12-20T11:28:09.448Z",
  "clubs": {
   "Atlanta Harlequins Women": {
    "slug": "atlanta-harlequins",
@@ -30,6 +30,11 @@
    "slug": "baltimore-flamingos",
    "crest": "https://dpf0m541u9zk8.cloudfront.net/ru/team/91247.png?v=1727132648440",
    "checkedAt": "2026-12-19T11:19:54.155Z"
+  },
+  "Baltimore Flamingos-Ferals Women": {
+   "slug": null,
+   "crest": null,
+   "checkedAt": "2026-12-20T11:28:03.676Z"
   },
   "Belmont Shore": {
    "slug": "belmont-shore-rugby",
@@ -70,6 +75,11 @@
    "slug": "charlotte-rugby",
    "crest": "https://dpf0m541u9zk8.cloudfront.net/ru/team/91341.png?v=1724251938191",
    "checkedAt": "2026-11-07T20:48:25.125Z"
+  },
+  "Charlottesville Bears Women": {
+   "slug": "blue-ridge-bears",
+   "crest": "https://dpf0m541u9zk8.cloudfront.net/ru/team/105404.png?v=1710424912665",
+   "checkedAt": "2026-12-20T11:28:04.808Z"
   },
   "Charlottesville Women": {
    "slug": null,
@@ -216,6 +226,11 @@
    "crest": "https://dpf0m541u9zk8.cloudfront.net/ru/team/91258.png?v=1712692749969",
    "checkedAt": "2026-12-19T11:20:09.814Z"
   },
+  "Newport News Mariners": {
+   "slug": "newport-news",
+   "crest": "https://dpf0m541u9zk8.cloudfront.net/ru/team/91258.png?v=1712692749969",
+   "checkedAt": "2026-12-20T11:28:05.637Z"
+  },
   "Norfolk Blues": {
    "slug": "norfolk-blues",
    "crest": "https://dpf0m541u9zk8.cloudfront.net/ru/team/91259.png?v=1712692806008",
@@ -276,6 +291,11 @@
    "crest": null,
    "checkedAt": "2026-11-07T20:47:55.845Z"
   },
+  "Pax River": {
+   "slug": null,
+   "crest": null,
+   "checkedAt": "2026-12-20T11:28:09.448Z"
+  },
   "Philadelphia": {
    "slug": "philadelphia-rugby",
    "crest": "https://dpf0m541u9zk8.cloudfront.net/ru/team/91371.png?v=1710874696343",
@@ -321,6 +341,11 @@
    "crest": "https://dpf0m541u9zk8.cloudfront.net/ru/team/91314.png?v=1711046815724",
    "checkedAt": "2026-11-07T20:47:12.764Z"
   },
+  "Raleigh": {
+   "slug": "raleigh-rugby",
+   "crest": "https://dpf0m541u9zk8.cloudfront.net/ru/team/91269.png?v=1712767318610",
+   "checkedAt": "2026-12-20T11:28:05.093Z"
+  },
   "Raleigh Venom": {
    "slug": null,
    "crest": null,
@@ -335,6 +360,11 @@
    "slug": "raleigh-rugby",
    "crest": "https://dpf0m541u9zk8.cloudfront.net/ru/team/91269.png?v=1712767318610",
    "checkedAt": "2026-12-19T11:20:15.759Z"
+  },
+  "Raleigh Women": {
+   "slug": "raleigh-rugby",
+   "crest": "https://dpf0m541u9zk8.cloudfront.net/ru/team/91269.png?v=1712767318610",
+   "checkedAt": "2026-12-20T11:28:04.252Z"
   },
   "Rappahannock Women": {
    "slug": "rappahannock-rugby",
