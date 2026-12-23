@@ -10,7 +10,7 @@ import {
   writeMatchArchive,
   type MatchArchive,
 } from '../../scripts/lib/match-archive';
-import type { MatchCentreData } from '@/utils/playerHistory';
+import type { MatchCentreData } from '@zmnatz/usa-club-rugby-data';
 
 const CURRENT = '2026/2027';
 const PAST = '2025/2026';

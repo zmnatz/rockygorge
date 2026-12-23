@@ -1,38 +1,28 @@
 import { useQuery } from '@tanstack/react-query';
-import { type StandingsSnapshotIndex, seasonSnapshotFile } from '@/api/capital';
-import type { LeadersSeason } from '@/utils/leaders';
+import { type CompetitionLeaders, seasonFile } from '@zmnatz/usa-club-rugby-data';
 
-// Written by the build (scripts/generate-leaders-index.ts): index.json lists
-// the seasons and each season has its own file, so only one is downloaded.
-const LEADERS_DIR = '/data/leaders';
-
-async function fetchLeadersFile<T>(file: string): Promise<T | null> {
-  try {
-    const res = await fetch(`${LEADERS_DIR}/${file}`);
-    return res.ok ? ((await res.json()) as T) : null;
-  } catch {
-    return null;
-  }
+export interface LeadersSeason {
+  season: string;
+  /** By competition id. */
+  divisions: Record<string, CompetitionLeaders>;
 }
 
-// Leaders for one season. Nothing loads until `enabled` (the Leaders tab is
-// open), and a null season means the snapshot has no such season.
+// One season's scoring leaders, written with the standings
+// (scripts/generate-standings-index.ts). Nothing loads until `enabled` (the Leaders tab is
+// open), and a season that can't be read has no data.
 export function useLeadersSeason(season: string, enabled: boolean) {
-  const indexQuery = useQuery({
-    queryKey: ['leaders-snapshot', 'index'],
-    queryFn: () => fetchLeadersFile<StandingsSnapshotIndex>('index.json'),
-    staleTime: Number.POSITIVE_INFINITY,
-    enabled,
-  });
-  const available = !!season && !!indexQuery.data?.seasons.includes(season);
-  const seasonQuery = useQuery({
+  const query = useQuery({
     queryKey: ['leaders-snapshot', season],
-    queryFn: () => fetchLeadersFile<LeadersSeason>(seasonSnapshotFile(season)),
+    queryFn: async (): Promise<LeadersSeason | null> => {
+      try {
+        const res = await fetch(`/data/leaders/${seasonFile(season)}`);
+        return res.ok ? await res.json() : null;
+      } catch {
+        return null;
+      }
+    },
     staleTime: Number.POSITIVE_INFINITY,
-    enabled: enabled && available,
+    enabled: enabled && !!season,
   });
-  return {
-    data: seasonQuery.data ?? null,
-    isPending: enabled && (indexQuery.isPending || (available && seasonQuery.isPending)),
-  };
+  return { data: query.data ?? null, isPending: enabled && !!season && query.isPending };
 }

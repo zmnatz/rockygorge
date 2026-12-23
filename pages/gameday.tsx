@@ -280,7 +280,7 @@ function GamedayDay({
       )}
       {centreQuery.data && (
         <MatchCentre
-          data={centreQuery.data}
+          match={centreQuery.data}
           location={location}
           kickoff={kickoff}
         />

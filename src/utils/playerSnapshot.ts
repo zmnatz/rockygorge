@@ -1,4 +1,5 @@
-import { type PlayerHistory, playerSnapshotFile } from '@/utils/playerHistory';
+import type { PlayerHistory } from '@zmnatz/usa-club-rugby-data';
+import { playerSnapshotFile } from '@/utils/playerHistory';
 import { readPublishedJson } from '@/utils/publishedData';
 
 // Reads a player's history for the player page's getStaticProps, which runs at request

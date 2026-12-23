@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { crestFileName, isPlaceholderCrest } from '../src/utils/crest';
-import { CLUB_PAGES_FILE } from '../src/utils/rugbyXplorer';
+import { isPlaceholderCrest } from '@zmnatz/usa-club-rugby-data';
+import { crestFileName } from '../src/utils/crest';
 import { readLeagueFixtures } from './lib/league-fixtures';
 import { recordRun, skipIfFresh } from './lib/snapshot-freshness';
 
@@ -41,15 +41,11 @@ async function generate() {
     console.warn('No public/data/scores.json — run generate:scores first.');
   }
   // Clubs' own crests, for sides whose fixtures only carry the placeholder.
-  const clubPagesPath = path.join(process.cwd(), 'public', 'data', CLUB_PAGES_FILE);
-  if (fs.existsSync(clubPagesPath)) {
-    const { clubs } = JSON.parse(fs.readFileSync(clubPagesPath, 'utf-8')) as {
-      clubs: Record<string, { crest: string | null }>;
-    };
-    for (const club of Object.values(clubs)) {
-      if (club.crest) {
-        urls.add(club.crest);
-      }
+  const clubCrestsPath = path.join(process.cwd(), 'public', 'data', 'club-crests.json');
+  if (fs.existsSync(clubCrestsPath)) {
+    const clubCrests = JSON.parse(fs.readFileSync(clubCrestsPath, 'utf-8')) as Record<string, string>;
+    for (const crest of Object.values(clubCrests)) {
+      urls.add(crest);
     }
   }
   try {

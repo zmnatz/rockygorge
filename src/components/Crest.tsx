@@ -2,8 +2,9 @@ import { useState } from 'react';
 import Avatar from '@mui/material/Avatar';
 import Box, { type BoxProps } from '@mui/material/Box';
 import type { SxProps, Theme } from '@mui/material/styles';
-import { clubPages } from '@/utils/clubPages';
-import { crestSrc, isPlaceholderCrest, resolveTeamCrest, teamAbbreviation } from '@/utils/crest';
+import { isPlaceholderCrest } from '@zmnatz/usa-club-rugby-data';
+import { clubCrests } from '@/utils/clubCrests';
+import { crestSrc, resolveTeamCrest, teamAbbreviation } from '@/utils/crest';
 
 export type CrestSize = 'xs' | 'md' | 'lg' | 'xl';
 
@@ -40,7 +41,7 @@ interface CrestProps extends Omit<BoxProps<'img'>, 'src' | 'component' | 'size'>
 // the team name is provided — a logo never shows as a broken image.
 export function Crest({ src: fixtureCrest, alt, size = 'xs', name, sx, ...rest }: CrestProps) {
   const [remoteFailed, setRemoteFailed] = useState(false);
-  const src = resolveTeamCrest(fixtureCrest, name, clubPages);
+  const src = resolveTeamCrest(fixtureCrest, name, clubCrests);
   if (!src) {
     return null;
   }

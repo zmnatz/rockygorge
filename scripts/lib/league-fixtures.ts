@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { type CapitalFixture, seasonSnapshotFile } from '../../src/api/capital';
+import { seasonFile } from '@zmnatz/usa-club-rugby-data';
+import type { CapitalFixture } from '../../src/api/capital';
 
 const read = (file: string) =>
   JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', 'data', 'standings', file), 'utf-8'));
@@ -15,5 +16,5 @@ export function currentSeason(): string {
  *  their previous snapshot rather than dropping sides. */
 export function readLeagueFixtures(): CapitalFixture[] {
   const { seasons } = read('index.json') as { seasons: string[] };
-  return seasons.flatMap((season) => read(seasonSnapshotFile(season)).fixtures);
+  return seasons.flatMap((season) => read(seasonFile(season)).fixtures);
 }

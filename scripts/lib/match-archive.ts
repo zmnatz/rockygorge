@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { seasonSnapshotFile } from '../../src/api/capital';
-import type { MatchCentreData } from '../../src/utils/playerHistory';
+import { type MatchCentreData, seasonFile } from '@zmnatz/usa-club-rugby-data';
 import { syncDir } from './snapshot-freshness';
 
 // The raw match-centre data for every played match, by season then fixture id,
@@ -74,7 +73,7 @@ export function writeMatchArchive(dir: string, archive: MatchArchive): boolean {
     const lines = Object.keys(matches)
       .sort()
       .map((id) => `${JSON.stringify(id)}:${JSON.stringify(matches[id])}`);
-    files[seasonSnapshotFile(season)] =
+    files[seasonFile(season)] =
       `{"season":${JSON.stringify(season)},"matches":{\n${lines.join(',\n')}\n}}\n`;
   }
   return syncDir(dir, files);

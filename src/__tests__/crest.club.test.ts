@@ -5,9 +5,8 @@ const PLACEHOLDER = 'https://d26phqdbpt0w91.cloudfront.net/NonVideo/d89f330c.png
 const REAL = 'https://dpf0m541u9zk8.cloudfront.net/ru/team/91269.png?v=1';
 const WOMEN = 'https://dpf0m541u9zk8.cloudfront.net/ru/team/91263.png?v=1';
 const clubs = {
-  Raleigh: { slug: 'raleigh-rugby', crest: REAL },
-  'NOVA Women': { slug: 'nova-women', crest: WOMEN },
-  Loudoun: { slug: 'loudoun-rugby', crest: null },
+  Raleigh: REAL,
+  'NOVA Women': WOMEN,
 };
 
 describe('resolveTeamCrest', () => {

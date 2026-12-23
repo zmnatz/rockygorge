@@ -2,11 +2,10 @@ import path from 'node:path';
 import {
   aggregatePlayerHistory,
   fetchMatchesInBatches,
+  leagueResults,
   type MatchCentreData,
-  PLAYERS_SNAPSHOT_DIR,
-  playerSnapshotFile,
-} from '../src/utils/playerHistory';
-import { leagueResults, type ScheduledFixture } from '@zmnatz/usa-club-rugby-data';
+} from '@zmnatz/usa-club-rugby-data';
+import { PLAYERS_SNAPSHOT_DIR, playerSnapshotFile } from '../src/utils/playerHistory';
 import { readLeagueFixtures } from './lib/league-fixtures';
 import { logRequestStats } from './lib/log-request-stats';
 import {
@@ -37,7 +36,7 @@ async function generate() {
   }
   console.log('Building player histories from the match archive...');
   try {
-    const results = leagueResults(readLeagueFixtures() as ScheduledFixture[]);
+    const results = leagueResults(readLeagueFixtures());
     const current = results.reduce((latest, fixture) => (fixture.season > latest ? fixture.season : latest), '');
     let archive: ReturnType<typeof readMatchArchive>;
     if (offline) {

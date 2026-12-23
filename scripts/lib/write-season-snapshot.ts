@@ -1,4 +1,4 @@
-import { seasonSnapshotFile } from '../../src/api/capital';
+import { seasonFile } from '@zmnatz/usa-club-rugby-data';
 import { syncDir } from './snapshot-freshness';
 
 // Makes a snapshot directory hold one file per season plus index.json,
@@ -12,7 +12,7 @@ export function writeSeasonSnapshot(
 ): boolean {
   const files: Record<string, string> = {};
   for (const season of seasons) {
-    files[seasonSnapshotFile(season.season)] = JSON.stringify(season);
+    files[seasonFile(season.season)] = JSON.stringify(season);
   }
   files['index.json'] = JSON.stringify(index);
   return syncDir(outDir, files);

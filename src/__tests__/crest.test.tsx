@@ -4,7 +4,6 @@ import { Crest } from '@/components/Crest';
 import {
   crestFileName,
   crestSrc,
-  isPlaceholderCrest,
   teamAbbreviation,
 } from '@/utils/crest';
 
@@ -54,24 +53,6 @@ describe('teamAbbreviation', () => {
   it('builds short codes from team names', () => {
     expect(teamAbbreviation('Rocky Gorge MD3')).toBe('RGM');
     expect(teamAbbreviation('NOVA MD3')).toBe('NM');
-  });
-});
-
-describe('isPlaceholderCrest', () => {
-  it('detects the shared generic CMS badge', () => {
-    expect(
-      isPlaceholderCrest(
-        'https://d26phqdbpt0w91.cloudfront.net/NonVideo/d89f330c-59ec-44cb-b7c1-f23052bfa9ee.png'
-      )
-    ).toBe(true);
-  });
-
-  it('passes real team logos and empty values through', () => {
-    expect(
-      isPlaceholderCrest('https://dpf0m541u9zk8.cloudfront.net/ru/team/91273.png?v=1')
-    ).toBe(false);
-    expect(isPlaceholderCrest('')).toBe(false);
-    expect(isPlaceholderCrest(undefined)).toBe(false);
   });
 });
 

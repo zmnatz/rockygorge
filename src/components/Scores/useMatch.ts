@@ -1,18 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
-import { post } from '@/utils/api';
+import { buildMatchDetail, type FeedFixture, type FixtureItem, type MatchDetail, type MatchPlayer, post } from '@zmnatz/usa-club-rugby-data';
 import { centrePollInterval } from '@/utils/gameday';
-import { findFixtureById } from '@/utils/playerHistory';
-import { findCapitalFixtureById } from '@/api/capital';
-import type { MatchData, MatchPlayer } from '@/types/match';
+import { findSavedFixture } from '@/api/capital';
+import { fetchLiveScores } from '@/api/scores';
 
 const SCORES_URL = 'https://rugby-au-cms.graphcdn.app';
 
+// The data package's own match query doesn't ask whether a match is live, which sets how
+// often it is read again.
 const MATCH_CENTRE_QUERY = `query MatchCentreQuery($comp: CompInput) {
   getFixtureItem(comp: $comp) {
     id
     compId
     compName
     dateTime
+    round
     venue
     isLive
     status
@@ -75,11 +77,17 @@ const MATCH_CENTRE_QUERY = `query MatchCentreQuery($comp: CompInput) {
 }`;
 
 interface MatchCentreResponse {
-  getFixtureItem: MatchData['getFixtureItem'] | null;
-  allMatchCommentary:
-    | { id: string; minute: string; type: string; comment: string }[]
-    | null;
-  allMatchStatsSummary: MatchData['allMatchStatsSummary'] | null;
+  getFixtureItem: (FixtureItem & { round?: string | null }) | null;
+  allMatchCommentary: { id: string; minute: string; type: string; comment: string }[] | null;
+  allMatchStatsSummary: {
+    lineUp: Record<'players' | 'substitutes' | 'coaches', MatchPlayer[] | null> | null;
+  } | null;
+}
+
+export interface Match {
+  fixture: FeedFixture & Pick<FixtureItem, 'homeTeam' | 'awayTeam' | 'isLive'>;
+  /** Null when there is no lineup and no event yet. */
+  detail: MatchDetail | null;
 }
 
 export interface MatchCompInput {
@@ -90,7 +98,7 @@ export interface MatchCompInput {
 }
 
 // Callers that already hold the fixture list (e.g. the Gameday page) pass
-// compInput to skip the paged findFixtureById lookup. Omitting it keeps
+// compInput to skip the lookup. Omitting it keeps
 // the original lookup behaviour for single-match pages.
 export function useMatch(matchId: string | undefined, compInput?: MatchCompInput) {
   return useQuery({
@@ -111,14 +119,14 @@ export function useMatch(matchId: string | undefined, compInput?: MatchCompInput
         return false;
       }
       return centrePollInterval({
-        isLive: data.getFixtureItem.isLive,
-        dateTime: data.getFixtureItem.dateTime,
+        isLive: data.fixture.isLive,
+        dateTime: data.fixture.dateTime,
       });
     },
   });
 }
 
-async function fetchMatchData(matchId: string, compInput?: MatchCompInput): Promise<MatchData> {
+async function fetchMatchData(matchId: string, compInput?: MatchCompInput): Promise<Match> {
   const comp = compInput ?? (await compFromLookup(matchId));
 
   const response = await post<{ data: MatchCentreResponse }>(SCORES_URL, {
@@ -135,28 +143,34 @@ async function fetchMatchData(matchId: string, compInput?: MatchCompInput): Prom
   }
 
   const lineUp = allMatchStatsSummary?.lineUp;
-  const homeNames = collectNames(lineUp, true);
-  const awayNames = collectNames(lineUp, false);
+  const match = {
+    fixture: { ...getFixtureItem, season: comp.season },
+    commentary: allMatchCommentary ?? [],
+    players: lineUp?.players ?? [],
+    substitutes: lineUp?.substitutes ?? [],
+    coaches: lineUp?.coaches ?? [],
+  };
+  const recorded = [match.commentary, match.players, match.substitutes, match.coaches].some((list) => list.length > 0);
 
   return {
-    getFixtureItem,
-    allMatchCommentary: (allMatchCommentary ?? []).map((event) => ({
-      ...event,
-      isHome: deriveIsHome(event.comment, homeNames, awayNames),
-    })),
-    allMatchStatsSummary: allMatchStatsSummary ?? {
-      lineUp: { players: [], substitutes: [], coaches: [] },
+    fixture: {
+      ...match.fixture,
+      round: getFixtureItem.round ?? '',
+      status: getFixtureItem.status ?? '',
+      sourceType: comp.sourceType,
     },
+    detail: recorded ? buildMatchDetail(match) : null,
   };
 }
 
 async function compFromLookup(matchId: string): Promise<MatchCompInput> {
-  // Club feed first (fast path for Rocky Gorge games), then the union-wide
-  // Capital feed so any league fixture on the standings page resolves too.
+  // The nightly snapshot has every fixture the site links to, in every season. A Rocky
+  // Gorge game added since then is in the club's live feed.
   const fixture =
-    (await findFixtureById(matchId)) ?? (await findCapitalFixtureById(matchId));
+    (await findSavedFixture(matchId)) ??
+    (await fetchLiveScores()).find((score) => score.id === matchId);
 
-  if (!fixture) {
+  if (!fixture?.compId || !fixture.season) {
     throw new Error('Failed to load match data');
   }
 
@@ -166,35 +180,4 @@ async function compFromLookup(matchId: string): Promise<MatchCompInput> {
     fixture: fixture.id,
     sourceType: fixture.sourceType ?? '2',
   };
-}
-
-function collectNames(
-  lineUp:
-    | {
-        players: MatchPlayer[];
-        substitutes: MatchPlayer[];
-        coaches: MatchPlayer[];
-      }
-    | undefined,
-  isHome: boolean
-): string[] {
-  if (!lineUp) {
-    return [];
-  }
-  return [...lineUp.players, ...lineUp.substitutes, ...lineUp.coaches]
-    .filter((player) => player.isHome === isHome)
-    .map((player) => player.name.toLowerCase());
-}
-
-// The CMS MatchCommentary type exposes no team side, so derive it by matching
-// roster names against the event text.
-function deriveIsHome(
-  comment: string,
-  homeNames: string[],
-  awayNames: string[]
-): boolean {
-  const text = comment.toLowerCase();
-  const homeHits = homeNames.filter((name) => name && text.includes(name)).length;
-  const awayHits = awayNames.filter((name) => name && text.includes(name)).length;
-  return homeHits > awayHits;
 }

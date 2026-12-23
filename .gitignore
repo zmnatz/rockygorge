@@ -41,4 +41,3 @@ deno.lock
 
 # Claude Code git worktrees
 /.claude/worktrees/
-/public/data/leaders/

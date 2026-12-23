@@ -1,4 +1,4 @@
-import type { Team } from '@/types/match';
+import type { Team } from '@zmnatz/usa-club-rugby-data';
 
 export interface Score {
     id: string;

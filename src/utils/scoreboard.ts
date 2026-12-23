@@ -1,5 +1,6 @@
 import { isResult, type CapitalFixture } from '@/api/capital';
-import { isPlaceholderCrest, teamAbbreviation } from './crest';
+import { isPlaceholderCrest } from '@zmnatz/usa-club-rugby-data';
+import { teamAbbreviation } from './crest';
 
 export { teamAbbreviation };
 

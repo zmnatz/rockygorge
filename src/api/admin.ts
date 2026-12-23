@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { get } from '@/utils/api';
+import { get } from '@zmnatz/usa-club-rugby-data';
 
 export function fetchAdminData(endpoint: string): Promise<unknown> {
   return get<unknown>(`/.netlify/functions/${endpoint}`);

@@ -4,7 +4,9 @@ name: Update snapshots
 # public/crests, .cache/matches) so site builds can skip those CMS pulls. See docs/snapshots.md.
 on:
   schedule:
-    - cron: "0 6 * * *" # daily 06:00 UTC
+    # Two hours after the eligibility site's own nightly job (06:00 UTC), whose published
+    # data the standings are read from.
+    - cron: "0 8 * * *" # daily 08:00 UTC
   workflow_dispatch: # manual run from the Actions tab
 
 permissions:
@@ -37,7 +39,7 @@ jobs:
         id: regenerate
         run: |
           failed=""
-          for job in scores standings players club-pages crests; do
+          for job in scores standings players crests; do
             FORCE_SNAPSHOTS=1 bun run "generate:$job" || failed="$failed $job"
           done
           echo "failed=$failed" >> "$GITHUB_OUTPUT"

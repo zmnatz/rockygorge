@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useMemo } from 'react';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import FormControl from '@mui/material/FormControl';
@@ -18,6 +17,7 @@ import Typography from '@mui/material/Typography';
 import { ScoreCard } from '@/components/Scores/ScoreCard';
 import type { Score } from '@/components/Scores/types';
 import { LeadersTable, StandingsTable, TeamSummary } from '@/components/Scoreboard';
+import { type CompetitionLeaders, type LadderPool, seasonFile } from '@zmnatz/usa-club-rugby-data';
 import { useLeadersSeason } from '@/api/leaders';
 import { readPublishedJson } from '@/utils/publishedData';
 import {
@@ -29,24 +29,19 @@ import {
   groupFixturesByDate,
   isLeagueComp,
   isResult,
-  ladderKeyFor,
+  ladderSnapshotKey,
   resultsOf,
   seasonsOf,
   teamIdentities,
   upcomingOf,
-  useCapitalFixtures,
-  snapshotLadder,
-  useCompLadder,
   useStandingsSnapshot,
   type CapitalFixture,
-  seasonSnapshotFile,
   type FixtureDateGroup,
   type InitialStandings,
-  type LadderPool,
   type SeasonSnapshot,
   type StandingsSnapshotIndex,
 } from '@/api/capital';
-import type { LeadersDivision } from '@/utils/leaders';
+
 
 type StandingsTab = 'standings' | 'scores' | 'fixtures' | 'leaders';
 
@@ -89,11 +84,11 @@ function queryParam(value: string | string[] | undefined): string | undefined {
 }
 
 // The index and the default season, from the nightly snapshot, so the first view needs no
-// request. Missing files (e.g. local dev before first generate) leave the live fallback.
+// request.
 export const getStaticProps: GetStaticProps<StandingsPageProps> = async () => {
   const index = await readPublishedJson<StandingsSnapshotIndex>('standings/index.json');
   const season = index
-    ? await readPublishedJson<SeasonSnapshot>(`standings/${seasonSnapshotFile(index.defaultSeason)}`)
+    ? await readPublishedJson<SeasonSnapshot>(`standings/${seasonFile(index.defaultSeason)}`)
     : null;
   return { props: { initial: index && season ? { index, season } : null } };
 };
@@ -123,15 +118,8 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
   // URL's, else the newest with results). The router's query is empty until it is ready,
   // so until then the default season's props are shown.
   const standingsSnapshot = useStandingsSnapshot(router.isReady || initial ? urlSeason : null, initial);
-  // The CMS is only a fallback for when no snapshot was built: the nightly
-  // build keeps the snapshot at most a day old.
-  const liveEnabled = !standingsSnapshot.isPending && !standingsSnapshot.snapshot;
-  const liveFixtures = useCapitalFixtures(liveEnabled);
-  const fixtures = standingsSnapshot.snapshot?.fixtures ?? liveFixtures.data;
-  const isPending =
-    !fixtures && (standingsSnapshot.isPending || (liveEnabled && liveFixtures.isPending));
-  const isError = !fixtures && liveFixtures.isError;
-  const refetch = liveFixtures.refetch;
+  const fixtures = standingsSnapshot.snapshot?.fixtures;
+  const isPending = !fixtures && standingsSnapshot.isPending;
 
   // Sevens tournaments and one-off comps stay off the league board entirely.
   const leagueFixtures = useMemo(
@@ -139,8 +127,7 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
     [fixtures]
   );
 
-  // Only one season is loaded from the snapshot, so the full list comes
-  // from its index (or, on the live fallback, from the fixtures).
+  // Only one season is loaded, so the full list comes from the index.
   const snapshotSeasons = standingsSnapshot.index?.seasons;
   const seasons = useMemo(
     () => snapshotSeasons ?? seasonsOf(leagueFixtures),
@@ -221,24 +208,9 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
 
   const ladderSeason = season;
 
-  const ladderKey = useMemo(
-    () =>
-      ladderCompId !== ALL && ladderSeason
-        ? ladderKeyFor(leagueFixtures, ladderCompId, ladderSeason)
-        : null,
-    [leagueFixtures, ladderCompId, ladderSeason]
-  );
-  // Ladders come from the snapshot too; the CMS is asked only for a season
-  // the snapshot doesn't have. A snapshot season without a ladder means the
-  // division publishes no table.
-  const ladderSeasonInIndex =
-    !!ladderKey && !!standingsSnapshot.index?.seasons.includes(ladderKey.season);
-  const liveLadder = !standingsSnapshot.isPending && !!ladderKey && !ladderSeasonInIndex;
-  const ladderQuery = useCompLadder(ladderKey, liveLadder);
-  const ladder = snapshotLadder(standingsSnapshot.snapshot, ladderKey) ?? ladderQuery.data;
-  const ladderPending =
-    !ladder &&
-    (liveLadder ? ladderQuery.isPending : standingsSnapshot.isPending || !seasonLoaded);
+  // A division without a ladder in the snapshot publishes no table.
+  const ladder = standingsSnapshot.snapshot?.ladders[ladderSnapshotKey(ladderCompId, ladderSeason)];
+  const ladderPending = !ladder && (standingsSnapshot.isPending || !seasonLoaded);
 
   // Division-wide results feed the streak column; the team filter only
   // highlights rows, it never narrows the table.
@@ -255,9 +227,7 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
   );
   // Leaders load only while their tab is open, one season's file at a time.
   const leaders = useLeadersSeason(season, tab === 'leaders');
-  const leadersDivision = leaders.data?.divisions.find(
-    (division) => division.compId === ladderCompId
-  );
+  const divisionLeaders = leaders.data?.divisions[ladderCompId];
 
   const visiblePools = useMemo(() => {
     const pools = ladder?.ladderPools ?? [];
@@ -273,11 +243,11 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
   // division; the team stays if it plays in the new season (see above).
   const handleSeasonChange = (value: string) => navigate({ season: value, comp: ALL });
 
-  // A team link in the Leaders table: show that team's standings in the
-  // division it was listed under.
-  const handleSelectTeamFromLeaders = (name: string) => {
+  // The Leaders table's own team filter is the page's. It keeps the division shown, which a
+  // team in several divisions could otherwise change.
+  const handleLeadersTeamChange = (name: string) => {
     const found = findTeamIdentity(teamIdentities(leagueFixtures, season, ladderCompId), name);
-    navigate({ tab: 'standings', comp: ladderCompId, team: found?.display ?? name });
+    navigate({ comp: ladderCompId, team: name ? (found?.display ?? name) : ALL });
   };
 
   const handleCompChange = (value: string) =>
@@ -315,18 +285,13 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
         </Box>
       )}
 
-      {!isPending && (isError || !fixtures) && (
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, py: 8 }}>
-          <Typography variant="body2" color="text.secondary">
-            Failed to load league fixtures.
-          </Typography>
-          <Button variant="outlined" onClick={() => refetch()}>
-            Retry
-          </Button>
-        </Box>
+      {!isPending && !fixtures && (
+        <Typography variant="body2" color="text.secondary" sx={{ py: 8, textAlign: 'center' }}>
+          Failed to load league fixtures. Reload the page to try again.
+        </Typography>
       )}
 
-      {!isPending && !isError && fixtures && (
+      {!isPending && fixtures && (
         <>
           <Box
             sx={{
@@ -423,7 +388,6 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
               showPoolNames={(ladder?.ladderPools.length ?? 0) > 1}
               compResults={compResults}
               isPending={ladderPending}
-              isError={!ladder && liveLadder && ladderQuery.isError}
               isEmpty={!ladder}
               onSelectComp={handleCompChange}
             />
@@ -436,8 +400,8 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
               teamNames={teamNames}
               season={season}
               fixtures={compResults}
-              onSelectTeam={handleSelectTeamFromLeaders}
-              division={leadersDivision}
+              onTeamChange={handleLeadersTeamChange}
+              leaders={divisionLeaders}
               isPending={leaders.isPending}
               onSelectComp={handleCompChange}
             />
@@ -474,7 +438,6 @@ function StandingsTabPanel({
   showPoolNames,
   compResults,
   isPending,
-  isError,
   isEmpty,
   onSelectComp,
 }: {
@@ -486,7 +449,6 @@ function StandingsTabPanel({
   showPoolNames: boolean;
   compResults: CapitalFixture[];
   isPending: boolean;
-  isError: boolean;
   isEmpty: boolean;
   onSelectComp: (compId: string) => void;
 }) {
@@ -519,20 +481,20 @@ function StandingsTabPanel({
           <CircularProgress />
         </Box>
       )}
-      {!isPending && (isError || isEmpty) && (
+      {!isPending && isEmpty && (
         <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
           No official table is published for this division. Try the Scores tab
           to see its games.
         </Typography>
       )}
-      {!isPending && !isError && !isEmpty && pools.length === 0 && (
+      {!isPending && !isEmpty && pools.length === 0 && (
         <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
           {team === ALL
             ? 'This division has no pools yet.'
             : `No pool in this division includes ${team}.`}
         </Typography>
       )}
-      {!isPending && !isError && !isEmpty && pools.length > 0 && (
+      {!isPending && !isEmpty && pools.length > 0 && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {pools.map((pool) => (
             <StandingsTable
@@ -559,19 +521,19 @@ function LeadersTabPanel({
   comps,
   season,
   fixtures,
-  onSelectTeam,
+  onTeamChange,
   teamNames,
-  division,
+  leaders,
   isPending,
   onSelectComp,
 }: {
   fixtures: CapitalFixture[];
-  onSelectTeam: (team: string) => void;
+  onTeamChange: (team: string) => void;
   activeCompId: string;
   comps: { compId: string; compName: string }[];
   season: string;
   teamNames: string[];
-  division: LeadersDivision | undefined;
+  leaders: CompetitionLeaders | undefined;
   isPending: boolean;
   onSelectComp: (compId: string) => void;
 }) {
@@ -603,18 +565,19 @@ function LeadersTabPanel({
           <CircularProgress />
         </Box>
       )}
-      {!isPending && (!division || division.players.length === 0) && (
+      {!isPending && !leaders && (
         <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
           No scoring leaders are available for this division.
         </Typography>
       )}
-      {!isPending && division && division.players.length > 0 && (
+      {!isPending && leaders && (
         <LeadersTable
-          division={division}
+          leaders={leaders}
+          compId={activeCompId}
           season={season}
           selectedTeamNames={teamNames}
           fixtures={fixtures}
-          onSelectTeam={onSelectTeam}
+          onTeamChange={onTeamChange}
         />
       )}
     </Box>

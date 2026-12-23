@@ -13,7 +13,7 @@ import Head from 'next/head';
 import { useMemo, useState } from 'react';
 import { visuallyHidden } from '@mui/utils';
 import { eligibilityPlayerUrl } from '@/utils/eligibilitySite';
-import type { PlayerHistory } from '@/utils/playerHistory';
+import type { PlayerHistory } from '@zmnatz/usa-club-rugby-data';
 import { readPlayerHistory } from '@/utils/playerSnapshot';
 
 // No player page is built: each is rendered from the player's committed snapshot on its

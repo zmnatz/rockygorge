@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button, Container, TextField, Typography, Paper, Alert, FormControl, FormLabel, RadioGroup, FormControlLabel, Radio, Autocomplete } from '@mui/material'
 import type { GetStaticProps } from 'next'
-import { post } from '@/utils/api'
+import { post } from '@zmnatz/usa-club-rugby-data'
 import { loadStatsFromCsv } from '@/utils/loadStats'
 
 interface GauntletSubmitProps {

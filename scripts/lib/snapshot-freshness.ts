@@ -10,7 +10,7 @@ import path from 'node:path';
 // A run that finds nothing new leaves the data files (and git history) alone. Run unforced
 // by hand, a generate script skips a snapshot whose format is current.
 
-export type SnapshotName = 'scores' | 'standings' | 'players' | 'crests' | 'clubPages' | 'matches';
+export type SnapshotName = 'scores' | 'standings' | 'players' | 'crests' | 'matches';
 
 // Bump a snapshot's number whenever the shape of its output (or the
 // generator's logic) changes. A committed snapshot with a different format is
@@ -19,10 +19,9 @@ export type SnapshotName = 'scores' | 'standings' | 'players' | 'crests' | 'club
 // fails until it does.
 export const SNAPSHOT_FORMATS: Record<SnapshotName, number> = {
   scores: 3,
-  standings: 2,
+  standings: 3,
   players: 9,
   crests: 1,
-  clubPages: 3,
   // The match archive: bump only when the fields requested from the CMS change,
   // as it downloads every season again. Other snapshots rebuild from it.
   matches: 1,

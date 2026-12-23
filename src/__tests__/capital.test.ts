@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALL,
-  backfillCrests,
   compareCompNames,
   compsOf,
   defaultSeason,
@@ -13,21 +12,12 @@ import {
   isLeagueComp,
   isResult,
   isSevensComp,
-  buildStandingsSnapshot,
-  isPastPage,
-  leagueClubIds,
-  mergeLeagueFeeds,
-  seasonSnapshotFile,
   splitStandingsSnapshot,
-  ladderKeyFor,
-  ladderKeysOf,
   ladderSnapshotKey,
-  mergeFixtures,
   parseTeamIdentity,
   resultsOf,
   seasonsOf,
   teamIdentities,
-  teamsOf,
   upcomingOf,
   type CapitalFixture,
 } from '@/api/capital';
@@ -43,7 +33,6 @@ function fixture(
     season: '2025/2026',
     dateTime: '2026-03-01T17:00:00+00:00',
     round: 'Round 1',
-    roundLabel: '',
     status: 'Result',
     sourceType: '2',
     homeTeam: { name: 'Rocky Gorge MD3', score: '20', crest: '' },
@@ -225,26 +214,6 @@ describe('compsOf', () => {
   });
 });
 
-describe('teamsOf', () => {
-  it('returns sorted unique team names for a competition', () => {
-    const fixtures = [
-      fixture('1', {
-        homeTeam: { name: 'Virginia MD3', score: '10', crest: '' },
-        awayTeam: { name: 'Rocky Gorge MD3', score: '20', crest: '' },
-      }),
-      fixture('2', {
-        compId: 'other',
-        homeTeam: { name: 'NOVA MD3', score: '5', crest: '' },
-        awayTeam: { name: 'Severn River MD3', score: '7', crest: '' },
-      }),
-    ];
-    expect(teamsOf(fixtures, ALL, 'comp-d3')).toEqual([
-      'Rocky Gorge MD3',
-      'Virginia MD3',
-    ]);
-  });
-});
-
 describe('filterFixtures', () => {
   const fixtures = [
     fixture('1', { season: '2025/2026', compId: 'd3' }),
@@ -329,47 +298,6 @@ describe('defaultSeason', () => {
   });
 });
 
-describe('ladderKeyFor', () => {  it('builds a ladder key from the first matching fixture', () => {
-    const fixtures = [
-      fixture('x', { compId: 'd1', season: '2025/2026', sourceType: '' }),
-    ];
-    expect(ladderKeyFor(fixtures, 'd1', '2025/2026')).toEqual({
-      compId: 'd1',
-      season: '2025/2026',
-      fixtureId: 'x',
-      sourceType: '2',
-    });
-  });
-
-  it('returns null when no fixture matches', () => {
-    expect(ladderKeyFor([fixture('x')], 'missing', ALL)).toBeNull();
-  });
-});
-
-describe('ladderKeysOf', () => {
-  it('lists one ladder key per league competition and season', () => {
-    const fixtures = [
-      fixture('a1', { compId: 'd3', season: '2025/2026' }),
-      fixture('a2', { compId: 'd3', season: '2025/2026' }),
-      fixture('b1', { compId: 'd3', season: '2024/2025' }),
-      fixture('c1', { compId: 'd1', compName: 'MAC Men D1', season: '2025/2026' }),
-    ];
-    expect(ladderKeysOf(fixtures).map((key) => [key.compId, key.season, key.fixtureId])).toEqual([
-      ['d3', '2025/2026', 'a1'],
-      ['d3', '2024/2025', 'b1'],
-      ['d1', '2025/2026', 'c1'],
-    ]);
-  });
-
-  it('skips sevens and one-off competitions', () => {
-    const fixtures = [
-      fixture('s', { compId: 's', compName: "MAC 7s - S'kill 7's" }),
-      fixture('x', { compId: 'x', compName: 'Capital Women D2-D1 Crossovers' }),
-    ];
-    expect(ladderKeysOf(fixtures)).toEqual([]);
-  });
-});
-
 describe('splitStandingsSnapshot ordering', () => {
   it('orders each season the same way however the feed returned it, so a re-read makes no diff', () => {
     const late = fixture('a', { dateTime: '2026-10-24T17:00:00Z' });
@@ -393,144 +321,6 @@ describe('splitStandingsSnapshot ladders', () => {
     const b = ladderSnapshotKey('b', '2025/2026');
 
     expect(keys({ [b]: ladder, [a]: ladder })).toEqual([a, b]);
-  });
-});
-
-describe('isPastPage', () => {
-  const page = (...seasons: string[]) => seasons.map((season, index) => fixture(`f${index}`, { season }));
-
-  it('ends a feed at a page with nothing from the seasons still being read', () => {
-    expect(isPastPage(page('2025/2026', '2024/2025'), '2026/2027')).toBe(true);
-  });
-
-  it('carries on through a page with any current fixture', () => {
-    expect(isPastPage(page('2026/2027', '2025/2026'), '2026/2027')).toBe(false);
-  });
-
-  it('reads everything on a full refresh', () => {
-    expect(isPastPage(page('2022/2023'), '')).toBe(false);
-  });
-});
-
-describe('mergeLeagueFeeds', () => {
-  it("adds fixtures from clubs' feeds in the league's competitions, and no others", () => {
-    const merged = mergeLeagueFeeds(
-      [fixture('base', { compId: 'd2' })],
-      [
-        [fixture('base', { compId: 'd2' }), fixture('missed', { compId: 'd2' })],
-        [fixture('friendly', { compId: 'carolinas' }), fixture('missed', { compId: 'd2' })],
-      ],
-    );
-
-    expect(merged.map((item) => item.id)).toEqual(['base', 'missed']);
-  });
-});
-
-describe('leagueClubIds', () => {
-  const crest = (id: number) => `https://dpf0m541u9zk8.cloudfront.net/ru/team/${id}.png?v=1`;
-  const team = (name: string, teamCrest: string) => ({ ...fixture('x').homeTeam, name, crest: teamCrest });
-
-  it("takes ids from crests, and from the saved clubs for sides with only a placeholder", () => {
-    const fixtures = [
-      fixture('a', {
-        season: '2026/2027',
-        homeTeam: team('Raleigh MD2', 'https://d26phqdbpt0w91.cloudfront.net/NonVideo/x.png'),
-        awayTeam: team('NOVA MD1', crest(91262)),
-      }),
-    ];
-
-    const ids = leagueClubIds(fixtures, { Raleigh: { crest: crest(91269) }, Gone: { crest: crest(1) } }, '2026/2027');
-
-    expect(ids.sort()).toEqual([91262, 91269]);
-  });
-
-  it('skips clubs seen only in a past season, once past seasons are settled', () => {
-    const fixtures = [fixture('a', { season: '2025/2026', homeTeam: team('NOVA MD1', crest(91262)), awayTeam: team('', '') })];
-
-    expect(leagueClubIds(fixtures, {}, '2026/2027')).toEqual([]);
-    expect(leagueClubIds(fixtures, {}, '')).toEqual([91262]);
-  });
-});
-
-describe('buildStandingsSnapshot', () => {
-  const ladder = (id: string) => ({ id, hasPools: false, ladderPools: [] });
-
-  describe('with a saved snapshot', () => {
-    const CURRENT = '2026/2027';
-    const PAST = '2025/2026';
-    const key = (compId: string, season: string) => ladderSnapshotKey(compId, season);
-    const saved = {
-      generatedAt: '2026-11-01T00:00:00Z',
-      fixtures: [
-        fixture('old', { compId: 'd3', season: PAST, homeTeam: { ...fixture('x').homeTeam, score: 'saved' } }),
-        fixture('stale', { compId: 'd3', season: CURRENT }),
-      ],
-      ladders: { [key('d3', PAST)]: ladder('saved'), [key('d3', CURRENT)]: ladder('saved') },
-    };
-    const build = (fetched: string[]) =>
-      buildStandingsSnapshot({
-        fetchFixtures: async () => [
-          fixture('new', { compId: 'd3', season: CURRENT }),
-          fixture('old', { compId: 'd3', season: PAST, homeTeam: { ...fixture('x').homeTeam, score: 'fresh' } }),
-        ],
-        fetchLadder: async (ladderKey) => {
-          fetched.push(ladderKey.season);
-          return ladder('fresh');
-        },
-        saved,
-        refreshFrom: CURRENT,
-      });
-
-    it('asks for no ladder from a past season, and keeps the saved one', async () => {
-      const fetched: string[] = [];
-      const snapshot = await build(fetched);
-
-      expect(fetched).toEqual([CURRENT]);
-      expect(snapshot.ladders[key('d3', PAST)]).toEqual(ladder('saved'));
-      expect(snapshot.ladders[key('d3', CURRENT)]).toEqual(ladder('fresh'));
-    });
-
-    it("keeps a past season's saved fixtures, and replaces the current season's", async () => {
-      const snapshot = await build([]);
-
-      expect(snapshot.fixtures.map((item) => item.id).sort()).toEqual(['new', 'old']);
-      expect(snapshot.fixtures.find((item) => item.id === 'old')?.homeTeam.score).toBe('saved');
-    });
-  });
-
-  it('bundles the fixtures with every league ladder, keyed by comp and season', async () => {
-    const fixtures = [
-      fixture('a1', { compId: 'd3', season: '2025/2026' }),
-      fixture('c1', { compId: 'd1', compName: 'MAC Men D1', season: '2025/2026' }),
-    ];
-    const snapshot = await buildStandingsSnapshot({
-      fetchFixtures: async () => fixtures,
-      fetchLadder: async (key) => ladder(key.compId),
-      now: () => new Date('2026-11-02T10:00:00Z'),
-    });
-    expect(snapshot.generatedAt).toBe('2026-11-02T10:00:00.000Z');
-    expect(snapshot.fixtures).toBe(fixtures);
-    expect(snapshot.ladders).toEqual({
-      [ladderSnapshotKey('d3', '2025/2026')]: ladder('d3'),
-      [ladderSnapshotKey('d1', '2025/2026')]: ladder('d1'),
-    });
-  });
-
-  it('leaves out ladders that are missing or fail to load', async () => {
-    const fixtures = [
-      fixture('a1', { compId: 'd3' }),
-      fixture('b1', { compId: 'd4', compName: 'Capital Men D4' }),
-      fixture('c1', { compId: 'd2', compName: 'Capital Men D2' }),
-    ];
-    const snapshot = await buildStandingsSnapshot({
-      fetchFixtures: async () => fixtures,
-      fetchLadder: async (key) => {
-        if (key.compId === 'd4') throw new Error('HTTP 429');
-        return key.compId === 'd2' ? null : ladder(key.compId);
-      },
-      now: () => new Date(),
-    });
-    expect(Object.keys(snapshot.ladders)).toEqual([ladderSnapshotKey('d3', '2025/2026')]);
   });
 });
 
@@ -571,12 +361,6 @@ describe('splitStandingsSnapshot', () => {
     const { index } = splitStandingsSnapshot(snapshot);
     expect(index.defaultSeason).toBe('2025/2026');
     expect(index.generatedAt).toBe('2026-11-02T10:00:00.000Z');
-  });
-});
-
-describe('seasonSnapshotFile', () => {
-  it('turns a season into a safe file name', () => {
-    expect(seasonSnapshotFile('2025/2026')).toBe('2025-2026.json');
   });
 });
 
@@ -673,56 +457,3 @@ describe('groupFixturesByDate', () => {
   });
 });
 
-describe('backfillCrests', () => {
-  const real = 'https://dpf0m541u9zk8.cloudfront.net/ru/team/91273.png?v=1';
-  const placeholder =
-    'https://d26phqdbpt0w91.cloudfront.net/NonVideo/d89f330c-59ec-44cb-b7c1-f23052bfa9ee.png';
-
-  function crested(id: string, homeCrest: string, awayCrest: string) {
-    return fixture(id, {
-      homeTeam: { name: 'Rocky Gorge MD3', score: '20', crest: homeCrest },
-      awayTeam: { name: 'NOVA MD3', score: '10', crest: awayCrest },
-    });
-  }
-
-  it('fills empty and placeholder crests from fixtures with the real logo', () => {
-    const filled = backfillCrests([
-      crested('1', '', placeholder),
-      crested('2', real, real),
-    ]);
-    expect(filled[0].homeTeam.crest).toBe(real);
-    expect(filled[0].awayTeam.crest).toBe(real);
-    expect(filled[1].homeTeam.crest).toBe(real);
-  });
-
-  it('keeps real crests and leaves placeholders when no real logo exists', () => {
-    const filled = backfillCrests([crested('1', real, placeholder)]);
-    expect(filled[0].homeTeam.crest).toBe(real);
-    expect(filled[0].awayTeam.crest).toBe(placeholder);
-  });
-});
-
-describe('mergeFixtures', () => {
-  it('dedupes by id, keeps primary order, appends secondary-only fixtures', () => {
-    const primary = [fixture('1'), fixture('2')];
-    const secondary = [fixture('2'), fixture('3')];
-    expect(mergeFixtures(primary, secondary).map((item) => item.id)).toEqual([
-      '1',
-      '2',
-      '3',
-    ]);
-  });
-
-  it('prefers the primary copy on duplicate ids', () => {
-    const primary = [
-      fixture('1', {
-        homeTeam: { name: 'A', score: '30', crest: '' },
-        awayTeam: { name: 'B', score: '10', crest: '' },
-      }),
-    ];
-    const secondary = [fixture('1')];
-    const merged = mergeFixtures(primary, secondary);
-    expect(merged).toHaveLength(1);
-    expect(merged[0].homeTeam.score).toBe('30');
-  });
-});

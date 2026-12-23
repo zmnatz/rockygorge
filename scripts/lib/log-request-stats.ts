@@ -1,4 +1,4 @@
-import { requestStats } from '../../src/utils/api';
+import { requestStats } from '@zmnatz/usa-club-rugby-data';
 
 /** Reports a job's CMS use, to show whether time goes on slow responses or rate limits. */
 export function logRequestStats(job: string): void {

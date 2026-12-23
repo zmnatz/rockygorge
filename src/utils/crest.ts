@@ -1,15 +1,13 @@
-import { parseTeamSide } from '@zmnatz/usa-club-rugby-data';
+import { crestEntityId, isPlaceholderCrest, parseTeamSide } from '@zmnatz/usa-club-rugby-data';
 
 // Local crest files baked at build time (scripts/generate-crests.ts).
 // Remote CMS URLs like `.../ru/team/91273.png?v=...` map deterministically
 // to `/crests/91273.webp`. Unknown patterns (or a missing local file, e.g.
 // a mid-season new team) fall back to the remote URL at render time.
 
-const TEAM_CREST_PATTERN = /\/team\/(\d+)\.(png|jpg|jpeg|webp)/i;
-
 export function crestFileName(remoteUrl: string): string | null {
-  const match = remoteUrl.match(TEAM_CREST_PATTERN);
-  return match ? `${match[1]}.webp` : null;
+  const id = crestEntityId(remoteUrl);
+  return id ? `${id}.webp` : null;
 }
 
 export function crestSrc(remoteUrl: string | undefined | null): string {
@@ -26,25 +24,18 @@ export function crestSrc(remoteUrl: string | undefined | null): string {
   return file ? `/crests/${file}` : remoteUrl;
 }
 
-// Most CMS teams share a single generic placeholder image instead of a real
-// logo. Detect it so the UI can render initials avatars instead of hundreds
-// of identical badges.
-export function isPlaceholderCrest(remoteUrl: string | undefined | null): boolean {
-  return !!remoteUrl && remoteUrl.includes('/NonVideo/');
-}
-
 // A fixture often carries the placeholder when the side's club has a real crest
-// in the CMS (scripts/generate-club-pages.ts), so the club's crest is used then.
+// in the CMS (clubCrests), so the club's crest is used then.
 export function resolveTeamCrest(
   fixtureCrest: string | undefined | null,
   teamName: string | undefined,
-  clubs: Record<string, { crest: string | null } | undefined>
+  clubs: Record<string, string | undefined>
 ): string | undefined | null {
   if (fixtureCrest && !isPlaceholderCrest(fixtureCrest)) {
     return fixtureCrest;
   }
   const side = teamName ? parseTeamSide(teamName) : null;
-  return (side && clubs[side.clubName]?.crest) || fixtureCrest;
+  return (side && clubs[side.clubName]) || fixtureCrest;
 }
 
 // Short code for avatar fallbacks, e.g. "Rocky Gorge MD3" -> "RGM".
