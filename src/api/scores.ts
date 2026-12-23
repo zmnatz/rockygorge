@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
 import matchesConfig from '@config/matches.yml'
-import { postWithRetry } from "@/utils/api"
+import { postWithRetry } from "@zmnatz/usa-club-rugby-data"
 import { fixturesPollInterval, resolveGameday } from "@/utils/gameday"
 import type { Score } from '@/components/Scores/types'
-import type { Team } from '@/types/match'
+import type { Team } from '@zmnatz/usa-club-rugby-data'
 
 const SCORES_URL = 'https://rugby-au-cms.graphcdn.app';
 

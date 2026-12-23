@@ -8,7 +8,8 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { Crest } from '@/components/Crest';
-import type { CapitalFixture, LadderPool } from '@/api/capital';
+import type { LadderPool } from '@zmnatz/usa-club-rugby-data';
+import type { CapitalFixture } from '@/api/capital';
 import { formatPct, formatStreak, teamCrest, teamStreak, winPct } from '@/utils/scoreboard';
 
 // Secondary columns collapse on small screens, ESPN mobile style.

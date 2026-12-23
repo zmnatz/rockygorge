@@ -4,7 +4,7 @@ import {
 } from '@mui/material'
 import { useState, useMemo, type ReactNode } from 'react'
 import { getSortableName } from '@/utils/stats'
-import { compareValues } from '@/utils/sort'
+import { compareValues } from '@zmnatz/usa-club-rugby-data'
 
 export interface SortableColumn {
   key: string;

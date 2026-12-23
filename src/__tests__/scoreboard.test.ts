@@ -34,7 +34,6 @@ function fixture(
     season: '2025/2026',
     dateTime,
     round: 'Round 1',
-    roundLabel: '',
     status: 'Result',
     sourceType: '2',
     homeTeam: { name: home, score: homeScore, crest: `${home}-crest` },

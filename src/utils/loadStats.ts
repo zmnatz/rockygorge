@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { parseCsv } from '@/utils/csv'
+import { parseCsv } from '@zmnatz/usa-club-rugby-data'
 
 export interface GamePlayer {
   name: string;

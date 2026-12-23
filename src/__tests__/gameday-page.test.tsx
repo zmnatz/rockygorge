@@ -29,7 +29,7 @@ vi.mock('@/components/Scores/useMatch', () => ({
     return {
       data: centre
         ? {
-            getFixtureItem: {
+            fixture: {
               id: matchId,
               homeTeam: { name: centre.home },
               awayTeam: { name: centre.away },
@@ -44,18 +44,18 @@ vi.mock('@/components/Scores/useMatch', () => ({
 
 vi.mock('@/components/MatchCentre', () => ({
   MatchCentre: ({
-    data,
+    match,
     location,
     kickoff,
   }: {
-    data: {
-      getFixtureItem: { homeTeam: { name: string }; awayTeam: { name: string } };
+    match: {
+      fixture: { homeTeam: { name: string }; awayTeam: { name: string } };
     };
     location?: string;
     kickoff?: string;
   }) => (
     <div
-      data-centre={`${data.getFixtureItem.homeTeam.name} vs ${data.getFixtureItem.awayTeam.name}`}
+      data-centre={`${match.fixture.homeTeam.name} vs ${match.fixture.awayTeam.name}`}
       data-location={location ?? ''}
       data-kickoff={kickoff ?? ''}
     />
