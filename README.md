@@ -53,10 +53,10 @@ bun run build
 
 Builds to `.next/`, which Netlify's Next.js runtime serves; `bunx next start` serves it locally.
 
-CMS-derived JSON snapshots (`public/data/`, `public/crests/`, `.cache/matches`) are committed and
-refreshed nightly by a GitHub Action; a build uses them as they are and never
-contacts the CMS. To force a refresh use `bun run generate:force` (or
-`bun run build:force` to also build). See [docs/snapshots.md](docs/snapshots.md).
+Standings, scoring leaders and player pages are read from the data the
+[USA Club Rugby eligibility site](https://usa-club-rugby-eligibility.netlify.app) publishes each
+night. The server reads it when a page is made, so nothing is stored here and a build needs the
+network. See [ADR 019](docs/adr/019-no-nightly-snapshots.md).
 
 ### Other Commands
 

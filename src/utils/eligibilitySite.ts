@@ -8,3 +8,13 @@ export const ELIGIBILITY_SITE = 'https://usa-club-rugby-eligibility.netlify.app'
 export function eligibilityPlayerUrl(playerId: string): string {
   return `${ELIGIBILITY_SITE}/player/${encodeURIComponent(playerId)}/`;
 }
+
+/** A club's page on the eligibility site, by the key the published competition files give
+ *  each team: the current season's page for a current-season competition, else that
+ *  Locked Season's page for the club. */
+export function eligibilityClubUrl(key: string, season: { current: boolean; slug: string }): string {
+  const path = season.current
+    ? `/club/${encodeURIComponent(key)}/`
+    : `/season/${encodeURIComponent(season.slug)}/${encodeURIComponent(key)}/`;
+  return `${ELIGIBILITY_SITE}${path}`;
+}

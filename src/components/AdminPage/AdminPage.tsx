@@ -23,7 +23,7 @@ import { useAdminData } from '@/api/admin';
 import type { AdminPageProps } from './types';
 import { FormField } from './FormField';
 import { GenerateFromCalendarPanel } from './GenerateFromCalendarPanel';
-import { post } from '@/utils/api';
+import { post } from '@zmnatz/usa-club-rugby-data';
 import { applyItemChange, createDefaultItem, createItemFromCalendar, moveItem, removeItemById, seedAdminState, validateItemId } from '@/utils/admin-items';
 
 export function AdminPage<T>({

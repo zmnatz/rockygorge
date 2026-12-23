@@ -12,19 +12,26 @@ import Link from 'next/link';
 import Head from 'next/head';
 import { useMemo, useState } from 'react';
 import { visuallyHidden } from '@mui/utils';
+import type { PublishedPlayerHistory } from '@zmnatz/usa-club-rugby-data/club';
 import { eligibilityPlayerUrl } from '@/utils/eligibilitySite';
-import type { PlayerHistory } from '@/utils/playerHistory';
-import { readPlayerHistory } from '@/utils/playerSnapshot';
+import { club, REVALIDATE_SECONDS } from '@/utils/clubRugbyServer';
 
-// No player page is built: each is rendered from the player's committed snapshot on its
-// first request and cached until the next deploy, which is when the nightly snapshots
-// change (ADR 016). An id with no snapshot is a 404.
-export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: 'blocking' });
+// Rocky Gorge's players' pages are built. Anyone else's is rendered from the published match
+// data on its first request. Both are made again at most hourly (ADR 019).
+// An id those matches don't name is a 404.
+export const getStaticPaths: GetStaticPaths = async () => ({
+  paths: (await club.playerIds()).map((id) => ({ params: { id } })),
+  fallback: 'blocking',
+});
 
-export const getStaticProps: GetStaticProps<{ history: PlayerHistory }> = async ({ params }) => {
-  const history = typeof params?.id === 'string' ? await readPlayerHistory(params.id) : null;
-  return history ? { props: { history } } : { notFound: true };
+export const getStaticProps: GetStaticProps<{ history: PublishedPlayerHistory }> = async ({ params }) => {
+  const history = typeof params?.id === 'string' ? await club.player(params.id) : null;
+  return { ...(history ? { props: { history } } : { notFound: true as const }), revalidate: REVALIDATE_SECONDS };
 };
+
+// Names the competition, as the match may be in one the standings don't have.
+const matchHref = (history: PublishedPlayerHistory, { fixtureId, season }: { fixtureId: string; season: string }) =>
+  `/game?${new URLSearchParams({ id: fixtureId, comp: history.competitionIds[fixtureId] ?? '', season })}`;
 
 // Rendered on the server, so dates are in the club's time zone, not the server's.
 const formatDate = (dateTime: string) =>
@@ -35,7 +42,7 @@ const formatDate = (dateTime: string) =>
     timeZone: 'America/New_York',
   });
 
-export default function PlayerPage({ history }: { history: PlayerHistory }) {
+export default function PlayerPage({ history }: { history: PublishedPlayerHistory }) {
   return (
     <Box sx={{ py: 4, px: 2, maxWidth: 900, mx: 'auto' }}>
       <Breadcrumbs aria-label="breadcrumb" sx={{ mb: 2 }}>
@@ -49,7 +56,7 @@ export default function PlayerPage({ history }: { history: PlayerHistory }) {
   );
 }
 
-function PlayerHistoryView({ history }: { history: PlayerHistory }) {
+function PlayerHistoryView({ history }: { history: PublishedPlayerHistory }) {
   const [season, setSeason] = useState<string>('all');
   const seasons = useMemo(
     () =>
@@ -132,7 +139,7 @@ function PlayerHistoryView({ history }: { history: PlayerHistory }) {
           <MuiLink
             key={game.fixtureId}
             component={Link}
-            href={`/game?id=${game.fixtureId}`}
+            href={matchHref(history, game)}
             underline="none"
             color="inherit"
           >
@@ -177,13 +184,7 @@ function PlayerHistoryView({ history }: { history: PlayerHistory }) {
                 color="text.secondary"
                 sx={{ whiteSpace: 'nowrap' }}
               >
-                {game.coach
-                  ? 'Coach'
-                  : game.starter
-                    ? 'Started'
-                    : game.played
-                      ? 'Sub (Played)'
-                      : 'Sub (DNP)'}
+                {game.starter ? 'Started' : game.played ? 'Sub (Played)' : 'Sub (DNP)'}
               </Typography>
             </Paper>
           </MuiLink>
@@ -204,7 +205,7 @@ function PlayerHistoryView({ history }: { history: PlayerHistory }) {
           <MuiLink
             key={event.id}
             component={Link}
-            href={`/game?id=${event.fixtureId}`}
+            href={matchHref(history, event)}
             underline="none"
             color="inherit"
           >
@@ -222,7 +223,7 @@ function PlayerHistoryView({ history }: { history: PlayerHistory }) {
                 variant="body2"
                 sx={{ minWidth: 48, fontWeight: 'bold', textAlign: 'center' }}
               >
-                {event.minute}&apos;
+                {event.minute && `${event.minute}'`}
               </Typography>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography variant="body2">{event.comment}</Typography>

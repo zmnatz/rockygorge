@@ -13,7 +13,7 @@ import { formatStartDate } from '@/utils/calendar';
 import { NextLinkComposed } from '@/utils/nextLink';
 import { ScoreCard } from './ScoreCard';
 import { Scores } from './Scores';
-import type { Team } from '@/types/match';
+import type { Team } from '@zmnatz/usa-club-rugby-data';
 import type { Score } from './types';
 import type { CalendarSourceItem } from '@/components/CalendarCard/types';
 

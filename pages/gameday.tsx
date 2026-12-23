@@ -29,7 +29,7 @@ import {
   resolveMatchLocation,
 } from '@/utils/gameday';
 import { formatStartDate } from '@/utils/calendar';
-import { readPublishedJson } from '@/utils/publishedData';
+import { readClubScores } from '@/utils/clubRugbyServer';
 import { fetchCalendarItems, setCalendarCacheHeader } from '@/utils/calendarServer';
 
 const sides = matchesConfig.sides;
@@ -51,7 +51,7 @@ const HEAD = (
 );
 
 interface GamedayPageProps {
-  // Build-time snapshot of the club's fixtures around the resolved Gameday.
+  // The club's published fixtures around the resolved Gameday.
   // Renders the page's scaffold (teams, crests, date) with the static HTML;
   // the live reads only fill in kickoff, venue, lineups and events.
   initialScores: Score[];
@@ -62,16 +62,16 @@ interface GamedayPageProps {
 
 // Rendered on request and cached by the CDN for 15 minutes with no stale copy served
 // (src/utils/calendarServer.ts), so the resolved Gameday and the calendar's kickoff times
-// follow the clock. A missing snapshot (e.g. local dev before first generate) leaves the
-// seed empty and the page falls back to the live fixtures read.
+// follow the clock. If the published scores can't be read the
+// seed is empty and the page falls back to the live fixtures read.
 export const getServerSideProps: GetServerSideProps<GamedayPageProps> = async ({ res }) => {
   const builtAt = new Date();
   const [scores, calendar] = await Promise.all([
-    readPublishedJson<Score[]>('scores.json'),
+    readClubScores(),
     fetchCalendarItems(builtAt),
   ]);
   setCalendarCacheHeader(res, calendar);
-  const initialScores = Array.isArray(scores) ? gamedaySeedScores(scores, sides, builtAt) : [];
+  const initialScores = gamedaySeedScores(scores, sides, builtAt);
   return {
     props: { initialScores, calendarItems: calendar ?? [], builtAt: builtAt.toISOString() },
   };
@@ -172,17 +172,7 @@ function GamedayDay({
   const clubFixture = match
     ? fixtures.find((fixture) => fixture.id === match.fixture.id)
     : undefined;
-  const centreQuery = useMatch(
-    match?.fixture.id,
-    clubFixture
-      ? {
-          id: clubFixture.compId,
-          season: clubFixture.season,
-          fixture: clubFixture.id,
-          sourceType: clubFixture.sourceType ?? '2',
-        }
-      : undefined
-  );
+  const centreQuery = useMatch(match?.fixture.id, clubFixture);
 
   const status = clubFixture
     ? matchStatus({ status: clubFixture.status, isLive: clubFixture.isLive })
@@ -280,7 +270,7 @@ function GamedayDay({
       )}
       {centreQuery.data && (
         <MatchCentre
-          data={centreQuery.data}
+          match={centreQuery.data}
           location={location}
           kickoff={kickoff}
         />
