@@ -5,6 +5,9 @@ import { readClubScores, readStandings } from '@/utils/clubRugbyServer';
 const site = vi.hoisted(() => ({ standings: vi.fn(), fixtures: vi.fn(), leaders: vi.fn() }));
 vi.mock('@zmnatz/usa-club-rugby-data/club', () => ({ createClubSite: () => site }));
 
+const published = vi.hoisted(() => ({ competitions: vi.fn(), competition: vi.fn() }));
+vi.mock('@zmnatz/usa-club-rugby-data', () => ({ createPublishedClient: () => published }));
+
 const { default: handler } = await import('@/../pages/api/standings');
 
 const fixture = (id: string): ClubSiteFixture => ({
@@ -26,14 +29,49 @@ beforeEach(() => {
   site.standings.mockResolvedValue({ generatedAt: 'then', defaultSeason: past.season, seasons: [now, past] });
   site.leaders.mockResolvedValue({ league: { games: 1 } });
   site.fixtures.mockResolvedValue([fixture('d1')]);
+  published.competitions.mockResolvedValue([
+    { season: '2026/2027', slug: '2026-27', current: true, competitions: [{ id: 'now1', clubs: ['rocky-gorge'] }] },
+    {
+      season: '2025/2026',
+      slug: '2025-26',
+      current: false,
+      competitions: [
+        { id: 'past1', clubs: ['rocky-gorge'] },
+        { id: 'other', clubs: ['someone-else'] },
+      ],
+    },
+  ]);
+  published.competition.mockImplementation(async (id: string) =>
+    id === 'now1'
+      ? { current: true, slug: '2026-27', clubs: { 'Rocky Gorge MD1': 'rocky-gorge', 'Norfolk MD1': 'norfolk' } }
+      : { current: false, slug: '2025-26', clubs: { 'Rocky Gorge MD1': 'rocky-gorge' } }
+  );
+});
+
+const withEligibility = (season: typeof now | typeof past) => ({
+  ...season,
+  eligibilityClubs:
+    season.season === '2026/2027'
+      ? {
+          'Rocky Gorge MD1': 'https://usa-club-rugby-eligibility.netlify.app/club/rocky-gorge/',
+          'Norfolk MD1': 'https://usa-club-rugby-eligibility.netlify.app/club/norfolk/',
+        }
+      : { 'Rocky Gorge MD1': 'https://usa-club-rugby-eligibility.netlify.app/season/2025-26/rocky-gorge/' },
 });
 
 describe('readStandings', () => {
   it('has the list of seasons with the default one, or the one asked for', async () => {
     const index = { generatedAt: 'then', defaultSeason: '2025/2026', seasons: ['2026/2027', '2025/2026'] };
-    expect(await readStandings()).toEqual({ index, season: past });
-    expect(await readStandings('2026/2027')).toEqual({ index, season: now });
+    expect(await readStandings()).toEqual({ index, season: withEligibility(past) });
+    expect(await readStandings('2026/2027')).toEqual({ index, season: withEligibility(now) });
     expect(await readStandings('1999/2000')).toEqual({ index, season: undefined });
+  });
+
+  it('has no eligibility links when the published competitions cannot be read, so the page still renders', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    published.competitions.mockRejectedValue(new Error('down'));
+    const { season } = await readStandings('2026/2027');
+    expect(season).toEqual({ ...now, eligibilityClubs: {} });
   });
 });
 

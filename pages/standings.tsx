@@ -348,6 +348,7 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
               results={results}
               upcoming={upcoming}
               fixtures={leagueFixtures}
+              eligibilityHref={standingsSnapshot.snapshot?.eligibilityClubs?.[seasonTeam]}
             />
           )}
 

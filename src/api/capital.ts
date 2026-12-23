@@ -5,6 +5,12 @@ import { useQuery } from '@tanstack/react-query';
 /** A published fixture with each team's crest. */
 export type CapitalFixture = ClubSiteFixture;
 
+/** One season's standings, plus each team's eligibility page on the eligibility site
+ *  by team name, where it has one (`readStandings` in clubRugbyServer). */
+export interface StandingsSeason extends ClubSiteSeason {
+  eligibilityClubs?: Record<string, string>;
+}
+
 async function fetchLeague<T>(query: Record<string, string>): Promise<T | null> {
   try {
     const res = await fetch(`/api/standings?${new URLSearchParams(query)}`);
@@ -30,14 +36,14 @@ export const fetchLeaders = (season: string) => fetchLeague<Record<string, Compe
 // visit with no `?season=` shows the standings without a request.
 export interface InitialStandings {
   index: StandingsSnapshotIndex;
-  season: ClubSiteSeason;
+  season: StandingsSeason;
 }
 
 export function useStandingsSnapshot(wantedSeason: string | undefined, { index, season: initial }: InitialStandings) {
   const season = wantedSeason && index.seasons.includes(wantedSeason) ? wantedSeason : index.defaultSeason;
   const query = useQuery({
     queryKey: ['standings', season],
-    queryFn: () => fetchLeague<ClubSiteSeason>({ season }),
+    queryFn: () => fetchLeague<StandingsSeason>({ season }),
     initialData: season === initial.season ? initial : undefined,
     staleTime: Number.POSITIVE_INFINITY,
   });

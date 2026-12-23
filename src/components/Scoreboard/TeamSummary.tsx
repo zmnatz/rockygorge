@@ -1,6 +1,7 @@
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
+import MuiLink from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { Crest } from '@/components/Crest';
@@ -32,11 +33,14 @@ export function TeamSummary({
   results,
   upcoming,
   fixtures,
+  eligibilityHref,
 }: {
   team: string;
   results: CapitalFixture[];
   upcoming: CapitalFixture[];
   fixtures: CapitalFixture[];
+  /** The team's page on the eligibility site, when it has one that season. */
+  eligibilityHref?: string;
 }) {
   const record = teamRecord(results, team);
   const streak = teamStreak(results, team);
@@ -75,6 +79,17 @@ export function TeamSummary({
           {record.drawn > 0 ? `-${record.drawn}` : ''} • {formatPct(winPct(record))}{' '}
           • PF {record.pointsFor} / PA {record.pointsAgainst}
         </Typography>
+        {eligibilityHref && (
+          <MuiLink
+            href={eligibilityHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="body2"
+            sx={{ display: 'inline-block', mt: 0.5 }}
+          >
+            Eligibility report
+          </MuiLink>
+        )}
         {form.length > 0 && (
           <Box sx={{ display: 'flex', gap: 0.5, mt: 0.5 }} aria-label="Recent form">
             {form.map((outcome, index) => (
