@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. Not implemented; tracked in the issue linked from the PR that added this file.
+Superseded by [ADR 019](019-no-nightly-snapshots.md), which reads the data on request instead.
 
 ## Context
 

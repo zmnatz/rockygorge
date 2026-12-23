@@ -14,16 +14,15 @@ import { useMemo, useState } from 'react';
 import { visuallyHidden } from '@mui/utils';
 import { eligibilityPlayerUrl } from '@/utils/eligibilitySite';
 import type { PlayerSnapshot } from '@/utils/playerHistory';
-import { readPlayerHistory } from '@/utils/playerSnapshot';
+import { readPlayerHistory, REVALIDATE_SECONDS } from '@/utils/clubRugbyServer';
 
-// No player page is built: each is rendered from the player's committed snapshot on its
-// first request and cached until the next deploy, which is when the nightly snapshots
-// change (ADR 016). An id with no snapshot is a 404.
+// No player page is built: each is rendered from the published match data on its first
+// request, then again at most hourly (ADR 019). An id those matches don't name is a 404.
 export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: 'blocking' });
 
 export const getStaticProps: GetStaticProps<{ history: PlayerSnapshot }> = async ({ params }) => {
   const history = typeof params?.id === 'string' ? await readPlayerHistory(params.id) : null;
-  return history ? { props: { history } } : { notFound: true };
+  return { ...(history ? { props: { history } } : { notFound: true as const }), revalidate: REVALIDATE_SECONDS };
 };
 
 // Names the competition, as the match may be in one the standings don't have.
@@ -181,13 +180,7 @@ function PlayerHistoryView({ history }: { history: PlayerSnapshot }) {
                 color="text.secondary"
                 sx={{ whiteSpace: 'nowrap' }}
               >
-                {game.coach
-                  ? 'Coach'
-                  : game.starter
-                    ? 'Started'
-                    : game.played
-                      ? 'Sub (Played)'
-                      : 'Sub (DNP)'}
+                {game.starter ? 'Started' : game.played ? 'Sub (Played)' : 'Sub (DNP)'}
               </Typography>
             </Paper>
           </MuiLink>
@@ -226,7 +219,7 @@ function PlayerHistoryView({ history }: { history: PlayerSnapshot }) {
                 variant="body2"
                 sx={{ minWidth: 48, fontWeight: 'bold', textAlign: 'center' }}
               >
-                {event.minute}&apos;
+                {event.minute && `${event.minute}'`}
               </Typography>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography variant="body2">{event.comment}</Typography>

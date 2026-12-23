@@ -1,51 +1,30 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Crest } from '@/components/Crest';
-import {
-  crestFileName,
-  crestSrc,
-  teamAbbreviation,
-} from '@/utils/crest';
+import { crestsByName, crestSrc, teamAbbreviation } from '@/utils/crest';
 
-describe('crestFileName', () => {
-  it('maps CMS team URLs to local webp files', () => {
-    expect(
-      crestFileName(
-        'https://dpf0m541u9zk8.cloudfront.net/ru/team/91273.png?v=1711648057226'
-      )
-    ).toBe('91273.webp');
-  });
+const CMS = 'https://dpf0m541u9zk8.cloudfront.net/ru/team/91273.png?v=1';
+const RESIZED =
+  '/.netlify/images?url=https%3A%2F%2Fdpf0m541u9zk8.cloudfront.net%2Fru%2Fteam%2F91273.png%3Fv%3D1&w=96&h=96&fit=contain';
+const PLACEHOLDER = 'https://d26phqdbpt0w91.cloudfront.net/NonVideo/d89f330c.png';
 
-  it('returns null for unrecognized patterns', () => {
-    expect(crestFileName('https://example.com/logo.svg')).toBeNull();
-    expect(crestFileName('')).toBeNull();
-  });
-});
+afterEach(() => vi.unstubAllEnvs());
 
 describe('crestSrc', () => {
-  it('returns the local snapshot path for known teams', () => {
-    expect(
-      crestSrc('https://dpf0m541u9zk8.cloudfront.net/ru/team/91273.png?v=1')
-    ).toBe('/crests/91273.webp');
-  });
-
-  it('passes through unknown or empty URLs for remote fallback', () => {
-    expect(crestSrc('https://example.com/logo.svg')).toBe(
-      'https://example.com/logo.svg'
-    );
+  it("is resized by the image CDN on Netlify, and the CMS's own elsewhere", () => {
+    expect(crestSrc(CMS)).toBe(CMS);
+    vi.stubEnv('IMAGE_CDN', '1');
+    expect(crestSrc(CMS)).toBe(RESIZED);
     expect(crestSrc('')).toBe('');
     expect(crestSrc(undefined)).toBe('');
   });
+});
 
-  it('returns remote URLs directly in development (no snapshots yet)', () => {
-    vi.stubEnv('NODE_ENV', 'development');
-    try {
-      expect(
-        crestSrc('https://dpf0m541u9zk8.cloudfront.net/ru/team/91273.png?v=1')
-      ).toBe('https://dpf0m541u9zk8.cloudfront.net/ru/team/91273.png?v=1');
-    } finally {
-      vi.unstubAllEnvs();
-    }
+describe('crestsByName', () => {
+  it('leaves out a team with no real crest, so it shows its initials', () => {
+    expect(
+      crestsByName([{ name: 'Rocky Gorge MD1', crest: CMS }, { name: 'New MD1', crest: PLACEHOLDER }, { name: 'None MD1' }])
+    ).toEqual({ 'Rocky Gorge MD1': CMS });
   });
 });
 
@@ -57,25 +36,11 @@ describe('teamAbbreviation', () => {
 });
 
 describe('Crest', () => {
-  const remote = 'https://dpf0m541u9zk8.cloudfront.net/ru/team/91273.png?v=1';
-
-  it('renders the remote image in development', () => {
-    vi.stubEnv('NODE_ENV', 'development');
-    try {
-      const html = renderToStaticMarkup(
-        <Crest src={remote} alt="Rocky Gorge" name="Rocky Gorge MD3" />
-      );
-      expect(html).toContain(`src="${remote}"`);
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  it('renders the local snapshot path outside development', () => {
-    const html = renderToStaticMarkup(
-      <Crest src={remote} alt="Rocky Gorge" name="Rocky Gorge MD3" />
-    );
-    expect(html).toContain('src="/crests/91273.webp"');
+  it("keeps the CMS's image as the fallback for the resized one", () => {
+    vi.stubEnv('IMAGE_CDN', '1');
+    const html = renderToStaticMarkup(<Crest src={CMS} alt="Rocky Gorge" name="Rocky Gorge MD3" />);
+    expect(html).toContain('src="/.netlify/images?');
+    expect(html).toContain(`data-remote="${CMS}"`);
   });
 
   it('renders nothing without a source', () => {

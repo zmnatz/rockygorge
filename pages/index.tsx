@@ -14,7 +14,7 @@ import { HomeGames } from '@/components/Scores/HomeGames';
 import type { Score } from '@/components/Scores/types';
 import type { CalendarEvent } from '@/components/CalendarCard/types';
 import { crestSrc } from '@/utils/crest';
-import { readPublishedJson } from '@/utils/publishedData';
+import { readClubScores } from '@/utils/clubRugbyServer';
 import {
   CALENDAR_SHORT_MAX_AGE_SECONDS,
   fetchCalendarItems,
@@ -39,22 +39,18 @@ interface HomeProps {
   builtAt: string;
 }
 
-// The nightly scores snapshot (scripts/generate-scores-index.ts) and the calendar, rendered
-// on request and cached by the CDN for 5 minutes with no stale copy served
-// (src/utils/calendarServer.ts), so the ticker's results, the next game and the calendar
-// follow the clock. A missing file (e.g. local dev before first generate) falls back to
-// live CMS data client-side.
+// The club's scores and the calendar, rendered on request and cached by the CDN for 5 minutes
+// with no stale copy served (src/utils/calendarServer.ts), so the ticker's results, the next
+// game and the calendar follow the clock. The browser then reads the live scores.
 export const getServerSideProps: GetServerSideProps<HomeProps> = async ({ res }) => {
   const [scores, calendar] = await Promise.all([
-    readPublishedJson<Score[]>('scores.json'),
+    readClubScores(),
     fetchCalendarItems(),
   ]);
   setCalendarCacheHeader(res, calendar, CALENDAR_SHORT_MAX_AGE_SECONDS);
-  // The snapshot spans the season; the page needs only the ticker's results and the next
+  // The scores span every season; the page needs only the ticker's results and the next
   // game, so inline just those.
-  const initialScores = Array.isArray(scores)
-    ? homePageScores(scores, HOME_RESULT_COUNT, matchesConfig.sides.length)
-    : [];
+  const initialScores = homePageScores(scores, HOME_RESULT_COUNT, matchesConfig.sides.length);
   return {
     props: {
       initialScores,

@@ -1,5 +1,7 @@
 # Snapshots come from an archive of raw match data, fetched in batches
 
+**Superseded by [ADR 019](019-no-nightly-snapshots.md): there is no archive.**
+
 Every played match's raw match-centre data is kept in `.cache/matches`, one file per season with a match per line, and committed. Player histories, the eligibility record and leaders are calculated from it, so a change to how they're calculated needs no download. Only a change to the fields requested from the CMS (the `matches` format) downloads every season again. The player job downloads the whole current season each night and any match a locked season is missing; leaders make no CMS requests.
 
 The CMS answers many match queries in one request, each under its own alias, and that counts once against its rate limit (500 requests per IP, refilling at about 4 a second, reported on every response). Measured on 2026-11-07: batches of 25 to 150 uncached matches all worked in 2 to 31 seconds; 300 and 600 worked in seconds but had just been fetched, so were likely cached; all 1,059 at once failed with an HTTP 500 after 57 seconds. A full download of five seasons takes about 30 seconds in 11 requests, down from about 18 minutes in about 1,060.

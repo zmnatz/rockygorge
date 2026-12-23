@@ -8,7 +8,7 @@ import { ClubRugbyLinks } from '@/components/ClubRugbyLinks';
 import type { Match } from '@/components/Scores/useMatch';
 import { VenueDialog } from '@/components/Scores/VenueDialog';
 import { formatStartDate } from '@/utils/calendar';
-import { crestsByName } from '@/utils/clubCrests';
+import { crestsByName } from '@/utils/crest';
 import { playerPath } from '@/utils/playerHistory';
 
 interface MatchCentreProps {

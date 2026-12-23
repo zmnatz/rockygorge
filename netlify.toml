@@ -9,6 +9,10 @@
   # like no change, so it always builds; so does any git error (exit 128).
   ignore = '''test "$CACHED_COMMIT_REF" != "$COMMIT_REF" && git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- . ':!docs' ':!src/__tests__' ':!vitest.config.ts' ':!.github' ':!.husky' ':!.vscode' ':!.opencode' ':!LICENSE' ':!*.md' '''
 
+# Team crests, which src/utils/crest.ts asks the image CDN to resize.
+[images]
+  remote_images = ["https://dpf0m541u9zk8\\.cloudfront\\.net/ru/.*"]
+
 [build.environment]
   NETLIFY_USE_BUN = "true"
   BUN_VERSION = "1.3.14"

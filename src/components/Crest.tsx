@@ -3,8 +3,7 @@ import Avatar from '@mui/material/Avatar';
 import Box, { type BoxProps } from '@mui/material/Box';
 import type { SxProps, Theme } from '@mui/material/styles';
 import { isPlaceholderCrest } from '@zmnatz/usa-club-rugby-data';
-import { clubCrests } from '@/utils/clubCrests';
-import { crestSrc, resolveTeamCrest, teamAbbreviation } from '@/utils/crest';
+import { crestSrc, teamAbbreviation } from '@/utils/crest';
 
 export type CrestSize = 'xs' | 'md' | 'lg' | 'xl';
 
@@ -34,14 +33,12 @@ interface CrestProps extends Omit<BoxProps<'img'>, 'src' | 'component' | 'size'>
   name?: string;
 }
 
-// Team crest with build-time local file and remote fallback: if the local
-// snapshot is missing (e.g. a team added mid-season), swap to the CMS URL.
+// Team crest, from the image CDN with the CMS's own image as its fallback.
 // Teams stuck on the CMS generic placeholder get an initials avatar instead
 // of a wall of identical badges, as does any image that fails to load when
 // the team name is provided — a logo never shows as a broken image.
-export function Crest({ src: fixtureCrest, alt, size = 'xs', name, sx, ...rest }: CrestProps) {
+export function Crest({ src, alt, size = 'xs', name, sx, ...rest }: CrestProps) {
   const [remoteFailed, setRemoteFailed] = useState(false);
-  const src = resolveTeamCrest(fixtureCrest, name, clubCrests);
   if (!src) {
     return null;
   }
@@ -59,12 +56,12 @@ export function Crest({ src: fixtureCrest, alt, size = 'xs', name, sx, ...rest }
       </Avatar>
     );
   }
-  const local = crestSrc(src);
-  const remote = local === src ? undefined : src;
+  const resized = crestSrc(src);
+  const remote = resized === src ? undefined : src;
   return (
     <Box
       component="img"
-      src={local}
+      src={resized}
       alt={alt}
       data-remote={remote}
       onError={(event) => {

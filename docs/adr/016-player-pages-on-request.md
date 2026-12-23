@@ -1,5 +1,7 @@
 # Player pages are rendered on request, at /player/<cms-id>
 
+**[ADR 019](019-no-nightly-snapshots.md) replaces the snapshots and how often a page is made again.** The addresses, redirects and calendar pages described here still stand.
+
 **The first page rendered on request, which [ADR 014](014-nextjs-runtime.md) moved to Netlify's Next.js runtime for.**
 
 A player page was `/player?id=<cms-id>`: an empty page that fetched the player's snapshot, `public/data/players/<cms-id>.json`, after load, because a static export can't build a page for each of the 5,500 or so players without building them all. With the runtime, each player has a page of their own, with their games and scores in its HTML.

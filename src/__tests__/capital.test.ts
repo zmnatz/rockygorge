@@ -12,8 +12,6 @@ import {
   isLeagueComp,
   isResult,
   isSevensComp,
-  splitStandingsSnapshot,
-  ladderSnapshotKey,
   parseTeamIdentity,
   resultsOf,
   seasonsOf,
@@ -295,72 +293,6 @@ describe('defaultSeason', () => {
       fixture('2', { season: '2025/2026' }),
     ];
     expect(defaultSeason(fixtures)).toBe('2025/2026');
-  });
-});
-
-describe('splitStandingsSnapshot ordering', () => {
-  it('orders each season the same way however the feed returned it, so a re-read makes no diff', () => {
-    const late = fixture('a', { dateTime: '2026-10-24T17:00:00Z' });
-    const tiedB = fixture('c', { dateTime: '2026-10-17T17:00:00Z' });
-    const tiedA = fixture('b', { dateTime: '2026-10-17T17:00:00Z' });
-    const split = (fixtures: CapitalFixture[]) =>
-      splitStandingsSnapshot({ generatedAt: '', fixtures, ladders: {} }).seasons['2025/2026'].fixtures.map((item) => item.id);
-
-    expect(split([late, tiedB, tiedA])).toEqual(['b', 'c', 'a']);
-    expect(split([tiedA, late, tiedB])).toEqual(['b', 'c', 'a']);
-  });
-});
-
-describe('splitStandingsSnapshot ladders', () => {
-  it('orders a season\'s ladders the same way however they arrived', () => {
-    const ladder = { id: 'x', hasPools: false, ladderPools: [] };
-    const fixtures = [fixture('a')];
-    const keys = (ladders: Record<string, typeof ladder>) =>
-      Object.keys(splitStandingsSnapshot({ generatedAt: '', fixtures, ladders }).seasons['2025/2026'].ladders);
-    const a = ladderSnapshotKey('a', '2025/2026');
-    const b = ladderSnapshotKey('b', '2025/2026');
-
-    expect(keys({ [b]: ladder, [a]: ladder })).toEqual([a, b]);
-  });
-});
-
-describe('splitStandingsSnapshot', () => {
-  const ladder = (id: string) => ({ id, hasPools: false, ladderPools: [] });
-  const fixtures = [
-    fixture('new1', { compId: 'd3', season: '2025/2026', dateTime: '2026-03-01T17:00:00+00:00' }),
-    fixture('new2', {
-      compId: 'd3',
-      season: '2026/2027',
-      dateTime: '2026-12-01T17:00:00+00:00',
-      homeTeam: { name: 'A', score: '', crest: '' },
-      awayTeam: { name: 'B', score: '', crest: '' },
-    }),
-    fixture('old1', { compId: 'd3', season: '2024/2025', dateTime: '2025-03-01T17:00:00+00:00' }),
-  ];
-  const snapshot = {
-    generatedAt: '2026-11-02T10:00:00.000Z',
-    fixtures,
-    ladders: {
-      [ladderSnapshotKey('d3', '2025/2026')]: ladder('new'),
-      [ladderSnapshotKey('d3', '2024/2025')]: ladder('old'),
-    },
-  };
-
-  it('writes one file per season, newest first, with that season only', () => {
-    const { index, seasons } = splitStandingsSnapshot(snapshot);
-    expect(index.seasons).toEqual(['2026/2027', '2025/2026', '2024/2025']);
-    expect(seasons['2024/2025']).toEqual({
-      season: '2024/2025',
-      fixtures: [fixtures[2]],
-      ladders: { [ladderSnapshotKey('d3', '2024/2025')]: ladder('old') },
-    });
-    expect(seasons['2026/2027'].ladders).toEqual({});
-  });
-
-  it('indexes the default season as the newest one with results', () => {
-    const { index } = splitStandingsSnapshot(snapshot);
-    expect(index.defaultSeason).toBe('2025/2026');
-    expect(index.generatedAt).toBe('2026-11-02T10:00:00.000Z');
   });
 });
 

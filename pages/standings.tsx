@@ -17,13 +17,12 @@ import Typography from '@mui/material/Typography';
 import { ScoreCard } from '@/components/Scores/ScoreCard';
 import type { Score } from '@/components/Scores/types';
 import { LeadersTable, StandingsTable, TeamSummary } from '@/components/Scoreboard';
-import { type CompetitionLeaders, type LadderPool, seasonFile } from '@zmnatz/usa-club-rugby-data';
+import type { CompetitionLeaders, LadderPool } from '@zmnatz/usa-club-rugby-data';
 import { useLeadersSeason } from '@/api/leaders';
-import { readPublishedJson } from '@/utils/publishedData';
+import { readLeague, REVALIDATE_SECONDS } from '@/utils/clubRugbyServer';
 import {
   ALL,
   compsOf,
-  defaultSeason,
   filterFixtures,
   findTeamIdentity,
   groupFixturesByDate,
@@ -31,15 +30,12 @@ import {
   isResult,
   ladderSnapshotKey,
   resultsOf,
-  seasonsOf,
   teamIdentities,
   upcomingOf,
   useStandingsSnapshot,
   type CapitalFixture,
   type FixtureDateGroup,
   type InitialStandings,
-  type SeasonSnapshot,
-  type StandingsSnapshotIndex,
 } from '@/api/capital';
 
 
@@ -83,18 +79,15 @@ function queryParam(value: string | string[] | undefined): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
-// The index and the default season, from the nightly snapshot, so the first view needs no
-// request.
+// The default season is in the page, so the first view needs no request. Made again hourly; if
+// the published data can't be read then, the page already made stays.
 export const getStaticProps: GetStaticProps<StandingsPageProps> = async () => {
-  const index = await readPublishedJson<StandingsSnapshotIndex>('standings/index.json');
-  const season = index
-    ? await readPublishedJson<SeasonSnapshot>(`standings/${seasonFile(index.defaultSeason)}`)
-    : null;
-  return { props: { initial: index && season ? { index, season } : null } };
+  const { index, seasons } = await readLeague();
+  return { props: { initial: { index, season: seasons[index.defaultSeason] } }, revalidate: REVALIDATE_SECONDS };
 };
 
 interface StandingsPageProps {
-  initial: InitialStandings | null;
+  initial: InitialStandings;
 }
 
 function tabParam(value: string | undefined): StandingsTab {
@@ -114,10 +107,10 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
   const urlComp = queryParam(router.query.comp) ?? ALL;
   const urlTeam = queryParam(router.query.team) ?? ALL;
 
-  // The build snapshot is split by season and only the selected season is loaded (the
+  // Only the selected season is loaded (the
   // URL's, else the newest with results). The router's query is empty until it is ready,
   // so until then the default season's props are shown.
-  const standingsSnapshot = useStandingsSnapshot(router.isReady || initial ? urlSeason : null, initial);
+  const standingsSnapshot = useStandingsSnapshot(urlSeason, initial);
   const fixtures = standingsSnapshot.snapshot?.fixtures;
   const isPending = !fixtures && standingsSnapshot.isPending;
 
@@ -127,17 +120,8 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
     [fixtures]
   );
 
-  // Only one season is loaded, so the full list comes from the index.
-  const snapshotSeasons = standingsSnapshot.index?.seasons;
-  const seasons = useMemo(
-    () => snapshotSeasons ?? seasonsOf(leagueFixtures),
-    [leagueFixtures, snapshotSeasons]
-  );
-  const season =
-    urlSeason && seasons.includes(urlSeason)
-      ? urlSeason
-      : (standingsSnapshot.index?.defaultSeason ??
-        (leagueFixtures.length > 0 ? defaultSeason(leagueFixtures) : ''));
+  const { seasons, defaultSeason } = standingsSnapshot.index;
+  const season = urlSeason && seasons.includes(urlSeason) ? urlSeason : defaultSeason;
   const comps = useMemo(
     () => (season ? compsOf(leagueFixtures, season) : []),
     [leagueFixtures, season]

@@ -1,7 +1,5 @@
 import type { CompLadder, FeedFixture } from '@zmnatz/usa-club-rugby-data';
-import { seasonFile } from '@zmnatz/usa-club-rugby-data';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
 
 export interface CapitalTeam {
   name: string;
@@ -9,92 +7,46 @@ export interface CapitalTeam {
   crest: string;
 }
 
-/** A published fixture with each team's crest (scripts/lib/published-standings.ts). */
+/** A published fixture with each team's crest (`readLeague`). */
 export interface CapitalFixture extends Omit<FeedFixture, 'homeTeam' | 'awayTeam'> {
   homeTeam: CapitalTeam;
   awayTeam: CapitalTeam;
 }
 
-// The build writes the snapshot split by season so the page only downloads
-// what it shows: public/data/standings/index.json lists the seasons, and
-// each season lives in its own file.
-const SNAPSHOT_DIR = '/data/standings';
-
-async function fetchSnapshotFile<T>(file: string): Promise<T | null> {
+async function fetchLeague<T>(query: Record<string, string>): Promise<T | null> {
   try {
-    const res = await fetch(`${SNAPSHOT_DIR}/${file}`);
+    const res = await fetch(`/api/standings?${new URLSearchParams(query)}`);
     return res.ok ? ((await res.json()) as T) : null;
   } catch {
-    // Treated like a missing file; the page says the fixtures failed to load.
+    // Treated like a missing season; the page says the fixtures failed to load.
     return null;
   }
 }
 
 /** A fixture on the standings page, in any season, by its id. */
-export async function findSavedFixture(matchId: string): Promise<CapitalFixture | undefined> {
-  const index = await fetchSnapshotFile<StandingsSnapshotIndex>('index.json');
-  for (const season of index?.seasons ?? []) {
-    const snapshot = await fetchSnapshotFile<SeasonSnapshot>(seasonFile(season));
-    const found = snapshot?.fixtures?.find((fixture) => fixture.id === matchId);
-    if (found) {
-      return found;
-    }
-  }
-  return undefined;
-}
+export const findSavedFixture = (matchId: string) => fetchLeague<CapitalFixture>({ match: matchId });
 
-// Loads the snapshot for one season (the wanted one, else the index's
-// default). Pass null to hold off until the wanted season is known (e.g.
-// before the router is ready).
+/** One season's scoring leaders, by season name. */
+export const fetchLeaders = <T>(season: string) => fetchLeague<T>({ season, leaders: '' });
+
+// Loads the standings for one season (the wanted one, else the index's default).
 //
-// `initial` is the index and the default season's file, read in the page's getStaticProps,
-// so a visit with no `?season=` shows the standings without a request; any other season is
-// fetched from /data/standings.
+// `initial` is the index and the default season, read in the page's getStaticProps, so a
+// visit with no `?season=` shows the standings without a request.
 export interface InitialStandings {
   index: StandingsSnapshotIndex;
   season: SeasonSnapshot;
 }
 
-export function useStandingsSnapshot(
-  wantedSeason: string | null | undefined,
-  initial?: InitialStandings | null
-) {
-  const indexQuery = useQuery({
-    queryKey: ['standings-snapshot', 'index'],
-    queryFn: () => fetchSnapshotFile<StandingsSnapshotIndex>('index.json'),
-    initialData: initial?.index,
+export function useStandingsSnapshot(wantedSeason: string | undefined, { index, season: initial }: InitialStandings) {
+  const season = wantedSeason && index.seasons.includes(wantedSeason) ? wantedSeason : index.defaultSeason;
+  const query = useQuery({
+    queryKey: ['standings', season],
+    queryFn: () => fetchLeague<SeasonSnapshot>({ season }),
+    initialData: season === initial.season ? initial : undefined,
     staleTime: Number.POSITIVE_INFINITY,
   });
-  const index = indexQuery.data ?? null;
-  const season =
-    index && wantedSeason !== null
-      ? wantedSeason && index.seasons.includes(wantedSeason)
-        ? wantedSeason
-        : index.defaultSeason
-      : '';
-  const seasonQuery = useQuery({
-    queryKey: ['standings-snapshot', season],
-    queryFn: () => fetchSnapshotFile<SeasonSnapshot>(seasonFile(season)),
-    initialData: initial && season === initial.season.season ? initial.season : undefined,
-    enabled: !!season,
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-  const data = seasonQuery.data;
-  const snapshot = useMemo<StandingsSnapshot | undefined>(
-    () =>
-      index && data
-        ? { generatedAt: index.generatedAt, fixtures: data.fixtures, ladders: data.ladders }
-        : undefined,
-    [index, data]
-  );
-  return {
-    index,
-    snapshot,
-    // Still pending while waiting to learn the wanted season, so callers
-    // don't treat "not requested yet" as "no snapshot".
-    isPending:
-      indexQuery.isPending || (!!index && (wantedSeason === null || seasonQuery.isPending)),
-  };
+  return { index, snapshot: query.data ?? undefined, isPending: query.isPending };
 }
 
 export interface StandingsSnapshotIndex {
@@ -103,45 +55,12 @@ export interface StandingsSnapshotIndex {
   seasons: string[];
 }
 
+/** What the standings page shows of one season. */
 export interface SeasonSnapshot {
   season: string;
   fixtures: CapitalFixture[];
+  /** By `ladderSnapshotKey`. A competition with no published table has none. */
   ladders: Record<string, CompLadder>;
-}
-
-export function splitStandingsSnapshot(snapshot: StandingsSnapshot): {
-  index: StandingsSnapshotIndex;
-  seasons: Record<string, SeasonSnapshot>;
-} {
-  const seasonNames = seasonsOf(snapshot.fixtures);
-  const seasons: Record<string, SeasonSnapshot> = {};
-  for (const season of seasonNames) {
-    seasons[season] = { season, fixtures: [], ladders: {} };
-  }
-  for (const fixture of snapshot.fixtures) {
-    seasons[fixture.season]?.fixtures.push(fixture);
-  }
-  // The CMS returns tied fixtures in varying order, which would look like a change.
-  for (const season of Object.values(seasons)) {
-    season.fixtures.sort(
-      (a, b) =>
-        new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime() || a.id.localeCompare(b.id)
-    );
-  }
-  for (const [key, ladder] of Object.entries(snapshot.ladders).sort(([a], [b]) => a.localeCompare(b))) {
-    const season = key.slice(key.indexOf('|') + 1);
-    if (seasons[season]) {
-      seasons[season].ladders[key] = ladder;
-    }
-  }
-  return {
-    index: {
-      generatedAt: snapshot.generatedAt,
-      defaultSeason: defaultSeason(snapshot.fixtures),
-      seasons: seasonNames,
-    },
-    seasons,
-  };
 }
 
 export interface FixtureFilters {
@@ -442,12 +361,4 @@ export function groupFixturesByDate(fixtures: CapitalFixture[]): FixtureDateGrou
 
 export function ladderSnapshotKey(compId: string, season: string): string {
   return `${compId}|${season}`;
-}
-
-// Everything /standings shows: the league's fixtures and every ladder, by
-// ladderSnapshotKey. A competition with no published table has none.
-export interface StandingsSnapshot {
-  generatedAt: string;
-  fixtures: CapitalFixture[];
-  ladders: Record<string, CompLadder>;
 }

@@ -9,7 +9,7 @@ import {
 import Typography from '@mui/material/Typography';
 import { ALL, type CapitalFixture } from '@/api/capital';
 import { ClubRugbyLinks } from '@/components/ClubRugbyLinks';
-import { crestsByName } from '@/utils/clubCrests';
+import { crestsByName } from '@/utils/crest';
 import { playerPath } from '@/utils/playerHistory';
 
 // One division's scoring leaders. The team filter is the page's, and a team links to its

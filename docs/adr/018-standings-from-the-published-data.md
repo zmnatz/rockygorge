@@ -1,5 +1,7 @@
 # Standings, leaders and match pages come from the USA Club Rugby packages
 
+**The committed snapshot, its nightly job and the match archive described here are gone: see [ADR 019](019-no-nightly-snapshots.md).** The choice of components still stands.
+
 **Supersedes "the components package goes" in [ADR 015](015-eligibility-on-its-own-site.md) and the build-time scoring leaders in [ADR 016](016-player-pages-on-request.md).**
 
 The eligibility site publishes every USA Club Rugby competition each night: fixtures, results, tables and scoring leaders. `@zmnatz/usa-club-rugby-data` reads them, and `@zmnatz/usa-club-rugby-components` shows them. This site had its own copy of most of that: a CMS client, the feed merging, the ladder pulls, the leaders calculation and the club crest lookup.

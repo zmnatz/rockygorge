@@ -47,6 +47,6 @@ rules:
   - files:
       - pages/player/**
       - src/utils/playerHistory.ts
-      - src/utils/playerSnapshot.ts
+      - src/utils/clubRugbyServer.ts
     routes:
       - path: /player/f5JqeT4vzmH2nxtnR
