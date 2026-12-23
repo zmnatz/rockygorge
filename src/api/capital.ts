@@ -18,6 +18,9 @@ async function fetchLeague<T>(query: Record<string, string>): Promise<T | null> 
 /** A fixture on the standings page, in any season, by its id. */
 export const findSavedFixture = (matchId: string) => fetchLeague<CapitalFixture>({ match: matchId });
 
+/** A team's place on the standings page: its division's table, with the team selected. */
+export const teamHref = (team: { season: string; comp: string; team: string }) => `/standings?${new URLSearchParams(team)}`;
+
 /** One season's scoring leaders by competition id, by season name. */
 export const fetchLeaders = (season: string) => fetchLeague<Record<string, CompetitionLeaders>>({ season, leaders: '' });
 

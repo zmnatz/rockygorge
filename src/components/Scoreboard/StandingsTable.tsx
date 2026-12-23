@@ -1,4 +1,6 @@
+import NextLink from 'next/link';
 import Box from '@mui/material/Box';
+import MuiLink from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -35,11 +37,13 @@ export function StandingsTable({
   pool,
   selectedTeamNames,
   fixtures,
+  teamHref,
   showPoolName = true,
 }: {
   pool: LadderPool;
   selectedTeamNames: string[];
   fixtures: CapitalFixture[];
+  teamHref: (teamName: string) => string;
   /** Off when the division has a single pool, whose CMS name (e.g.
    *  "pool-default") would only be noise above the table. */
   showPoolName?: boolean;
@@ -101,9 +105,20 @@ export function StandingsTable({
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Crest src={crest} alt="" name={row.name} />
-                      <Typography variant="body2" noWrap>
+                      <MuiLink
+                        component={NextLink}
+                        href={teamHref(row.name)}
+                        shallow
+                        scroll={false}
+                        variant="body2"
+                        // The selected row's background is too close to the link color.
+                        color={selected ? 'inherit' : 'primary'}
+                        underline="hover"
+                        noWrap
+                        aria-current={selected || undefined}
+                      >
                         {row.name}
-                      </Typography>
+                      </MuiLink>
                     </Box>
                   </TableCell>
                   <TableCell align="right">{row.matchesWon}</TableCell>

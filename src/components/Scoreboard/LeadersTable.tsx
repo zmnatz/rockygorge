@@ -7,7 +7,7 @@ import {
   leaderTeams,
 } from '@zmnatz/usa-club-rugby-data';
 import Typography from '@mui/material/Typography';
-import { ALL, type CapitalFixture } from '@/api/capital';
+import { ALL, type CapitalFixture, teamHref } from '@/api/capital';
 import { ClubRugbyLinks } from '@/components/ClubRugbyLinks';
 import { crestsByName } from '@/utils/crest';
 import { playerPath } from '@/utils/playerHistory';
@@ -48,7 +48,7 @@ export function LeadersTable({
         leaders={leaders}
         // Keyed by name rather than club, as the links are to a team's standings here.
         clubs={Object.fromEntries(teams.map((name) => [name, name]))}
-        clubHref={(name) => `/standings?${new URLSearchParams({ season, comp: compId, team: name })}`}
+        clubHref={(name) => teamHref({ season, comp: compId, team: name })}
         crests={crestsByName(fixtures.flatMap(({ homeTeam, awayTeam }) => [homeTeam, awayTeam]))}
         playerHref={playerPath}
         filters={{ ...filters, team }}

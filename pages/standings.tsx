@@ -29,6 +29,7 @@ import {
   isLeagueComp,
   isResult,
   resultsOf,
+  teamHref,
   teamIdentities,
   upcomingOf,
   useStandingsSnapshot,
@@ -140,6 +141,8 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
     [teams, urlTeam]
   );
   const team = identity ? urlTeam : ALL;
+  // As this season's fixtures name it, which is how its record is counted.
+  const seasonTeam = identity?.names.includes(team) ? team : identity?.names[0];
   const teamNames = useMemo(
     () => (identity ? identity.names : [ALL]),
     [identity]
@@ -323,7 +326,7 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
               <InputLabel id="standings-team-label">Team</InputLabel>
               <Select
                 labelId="standings-team-label"
-                value={team}
+                value={identity?.display ?? ALL}
                 label="Team"
                 onChange={(event) => navigate({ team: event.target.value })}
               >
@@ -339,9 +342,9 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
             </FormControl>
           </Box>
 
-          {team !== ALL && (
+          {seasonTeam && (
             <TeamSummary
-              team={team}
+              team={seasonTeam}
               results={results}
               upcoming={upcoming}
               fixtures={leagueFixtures}
@@ -364,6 +367,7 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
 
           {tab === 'standings' && (
             <StandingsTabPanel
+              season={season}
               activeCompId={ladderCompId}
               team={team}
               teamNames={teamNames}
@@ -414,6 +418,7 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
 }
 
 function StandingsTabPanel({
+  season,
   activeCompId,
   team,
   teamNames,
@@ -425,6 +430,7 @@ function StandingsTabPanel({
   isEmpty,
   onSelectComp,
 }: {
+  season: string;
   activeCompId: string;
   team: string;
   teamNames: string[];
@@ -486,6 +492,7 @@ function StandingsTabPanel({
               pool={pool}
               selectedTeamNames={teamNames}
               fixtures={compResults}
+              teamHref={(name) => teamHref({ season, comp: activeCompId, team: name })}
               showPoolName={showPoolNames}
             />
           ))}
