@@ -262,18 +262,18 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
   return (
     <Box sx={{ py: { xs: 2, md: 4 }, px: { xs: 2, md: 3 }, maxWidth: 1200, mx: 'auto' }}>
       <Head>
-        <title>Capital Rugby Standings & Scoreboard | Rocky Gorge Rugby</title>
+        <title>Standings & Scoreboard | Rocky Gorge Rugby</title>
         <meta
           name="description"
-          content="Capital Rugby Union league tables, scoreboards, fixtures and season stats by division and season, with Rocky Gorge game details and player histories."
+          content="League tables, scoreboards, fixtures and scoring leaders for every competition Rocky Gorge plays in, by season, with game details and player histories."
         />
       </Head>
       <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold', mb: 1 }}>
-        Capital Rugby
+        Standings
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        League tables, scoreboards and season stats for every Capital Rugby Union
-        division — filter by season, division and team.
+        League tables, scoreboards and scoring leaders for the competitions Rocky
+        Gorge plays in. Filter by season, division and team.
       </Typography>
 
       {isPending && (
@@ -369,7 +369,7 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
             onChange={(_event, value: StandingsTab) => navigate({ tab: value })}
             variant="scrollable"
             scrollButtons="auto"
-            aria-label="Capital rugby views"
+            aria-label="Standings views"
             sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
           >
             <Tab label={TAB_LABELS.standings} value="standings" />

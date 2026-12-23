@@ -164,7 +164,7 @@ async function fetchMatchData(matchId: string, compInput?: MatchCompInput): Prom
 }
 
 async function compFromLookup(matchId: string): Promise<MatchCompInput> {
-  // The nightly snapshot has every fixture the site links to, in every season. A Rocky
+  // The nightly snapshot has every fixture the standings page links to, in every season. A Rocky
   // Gorge game added since then is in the club's live feed.
   const fixture =
     (await findSavedFixture(matchId)) ??

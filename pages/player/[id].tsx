@@ -13,7 +13,7 @@ import Head from 'next/head';
 import { useMemo, useState } from 'react';
 import { visuallyHidden } from '@mui/utils';
 import { eligibilityPlayerUrl } from '@/utils/eligibilitySite';
-import type { PlayerHistory } from '@zmnatz/usa-club-rugby-data';
+import type { PlayerSnapshot } from '@/utils/playerHistory';
 import { readPlayerHistory } from '@/utils/playerSnapshot';
 
 // No player page is built: each is rendered from the player's committed snapshot on its
@@ -21,10 +21,14 @@ import { readPlayerHistory } from '@/utils/playerSnapshot';
 // change (ADR 016). An id with no snapshot is a 404.
 export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: 'blocking' });
 
-export const getStaticProps: GetStaticProps<{ history: PlayerHistory }> = async ({ params }) => {
+export const getStaticProps: GetStaticProps<{ history: PlayerSnapshot }> = async ({ params }) => {
   const history = typeof params?.id === 'string' ? await readPlayerHistory(params.id) : null;
   return history ? { props: { history } } : { notFound: true };
 };
+
+// Names the competition, as the match may be in one the standings don't have.
+const matchHref = (history: PlayerSnapshot, { fixtureId, season }: { fixtureId: string; season: string }) =>
+  `/game?${new URLSearchParams({ id: fixtureId, comp: history.compIds[fixtureId] ?? '', season })}`;
 
 // Rendered on the server, so dates are in the club's time zone, not the server's.
 const formatDate = (dateTime: string) =>
@@ -35,7 +39,7 @@ const formatDate = (dateTime: string) =>
     timeZone: 'America/New_York',
   });
 
-export default function PlayerPage({ history }: { history: PlayerHistory }) {
+export default function PlayerPage({ history }: { history: PlayerSnapshot }) {
   return (
     <Box sx={{ py: 4, px: 2, maxWidth: 900, mx: 'auto' }}>
       <Breadcrumbs aria-label="breadcrumb" sx={{ mb: 2 }}>
@@ -49,7 +53,7 @@ export default function PlayerPage({ history }: { history: PlayerHistory }) {
   );
 }
 
-function PlayerHistoryView({ history }: { history: PlayerHistory }) {
+function PlayerHistoryView({ history }: { history: PlayerSnapshot }) {
   const [season, setSeason] = useState<string>('all');
   const seasons = useMemo(
     () =>
@@ -132,7 +136,7 @@ function PlayerHistoryView({ history }: { history: PlayerHistory }) {
           <MuiLink
             key={game.fixtureId}
             component={Link}
-            href={`/game?id=${game.fixtureId}`}
+            href={matchHref(history, game)}
             underline="none"
             color="inherit"
           >
@@ -204,7 +208,7 @@ function PlayerHistoryView({ history }: { history: PlayerHistory }) {
           <MuiLink
             key={event.id}
             component={Link}
-            href={`/game?id=${event.fixtureId}`}
+            href={matchHref(history, event)}
             underline="none"
             color="inherit"
           >

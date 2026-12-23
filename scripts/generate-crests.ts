@@ -13,8 +13,7 @@ interface SnapshotScore {
 
 // Snapshots CMS crest PNGs as small local WebP files so pages serve
 // right-sized, long-cacheable images instead of 200px remote PNGs.
-// Covers Rocky Gorge's own snapshot plus every team in the Capital
-// union-wide and club feeds, so league tables and scoreboards never 404.
+// Covers Rocky Gorge's own snapshot plus every team in the competitions it plays in, so league tables and scoreboards never 404.
 // Runs after generate:scores; per-team failures only warn (the Crest
 // component falls back to the remote URL, then an initials avatar, at
 // runtime).

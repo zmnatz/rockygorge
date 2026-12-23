@@ -1,7 +1,7 @@
 import type { FeedFixture, LadderTeam, PublishedCompetitionFile } from '@zmnatz/usa-club-rugby-data';
 import { describe, expect, it } from 'vitest';
 import { ladderSnapshotKey } from '@/api/capital';
-import { leadersFrom, standingsFrom } from '../../scripts/lib/published-standings';
+import { competitionsOf, leadersFrom, standingsFrom } from '../../scripts/lib/published-standings';
 
 const crest = (id: number) => `https://cdn.example/ru/team/${id}.png`;
 const PLACEHOLDER = 'https://cdn.example/NonVideo/badge.png';
@@ -90,6 +90,17 @@ describe('standingsFrom', () => {
       { teams: { 'Norfolk MD3': PLACEHOLDER }, clubs: {} }
     );
     expect(crests(result)).toEqual([[PLACEHOLDER, PLACEHOLDER]]);
+  });
+});
+
+describe('competitionsOf', () => {
+  it("finds a club's competitions through any of its sides, home or away", () => {
+    const fixtures = [
+      competition('d1', '2026/2027', ['Rocky Gorge MD1', 'Norfolk MD1']),
+      competition('d3', '2025/2026', ['Norfolk MD3', 'Rocky Gorge D3']),
+      competition('d4', '2026/2027', ['Norfolk MD4', 'Raleigh MD4']),
+    ].flatMap((item) => item.fixtures);
+    expect([...competitionsOf('Rocky Gorge', fixtures)]).toEqual(['d1', 'd3']);
   });
 });
 

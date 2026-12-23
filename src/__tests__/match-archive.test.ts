@@ -48,26 +48,28 @@ describe('matchesToFetch', () => {
 });
 
 describe('updateArchive', () => {
-  it("keeps locked seasons, adds what was fetched, and replaces the current season's", () => {
-    const archive: MatchArchive = { [PAST]: { kept: data('kept', PAST) }, [CURRENT]: { dropped: data('dropped', CURRENT) } };
+  it("keeps locked seasons, adds what was fetched, and replaces the current season's in scheduled competitions", () => {
+    const other = data('other', CURRENT);
+    const elsewhere = { ...other, fixture: { ...other.fixture, compId: 'unscheduled' } };
+    const archive: MatchArchive = { [PAST]: { kept: data('kept', PAST) }, [CURRENT]: { dropped: data('dropped', CURRENT), other: elsewhere } };
     const fetched = new Map([
       ['missing', { season: PAST, match: null }],
       ['now', { season: CURRENT, match: data('now', CURRENT) }],
     ]);
 
-    const next = updateArchive(archive, fetched, CURRENT);
+    const next = updateArchive(archive, fetched, CURRENT, new Set(['c']));
 
     expect(Object.keys(next[PAST]).sort()).toEqual(['kept', 'missing']);
     expect(next[PAST].missing).toBeNull();
-    expect(Object.keys(next[CURRENT])).toEqual(['now']);
+    expect(Object.keys(next[CURRENT]).sort()).toEqual(['now', 'other']);
   });
 });
 
 describe('archivedMatches', () => {
-  it("gives the stored details for the schedule's fixtures, leaving out those with none", () => {
-    const archive: MatchArchive = { [PAST]: { a: data('a', PAST), b: null, stale: data('stale', PAST) } };
+  it("gives every stored match, leaving out those with no details", () => {
+    const archive: MatchArchive = { [PAST]: { a: data('a', PAST), b: null }, [CURRENT]: { c: data('c', CURRENT) } };
 
-    expect(archivedMatches(archive, [fixture('a', PAST), fixture('b', PAST)]).map((match) => match.fixture.id)).toEqual(['a']);
+    expect(archivedMatches(archive).map((match) => match.fixture.id)).toEqual(['a', 'c']);
   });
 });
 

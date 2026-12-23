@@ -1,5 +1,4 @@
-import type { PlayerHistory } from '@zmnatz/usa-club-rugby-data';
-import { playerSnapshotFile } from '@/utils/playerHistory';
+import { type PlayerSnapshot, playerSnapshotFile } from '@/utils/playerHistory';
 import { readPublishedJson } from '@/utils/publishedData';
 
 // Reads a player's history for the player page's getStaticProps, which runs at request
@@ -17,7 +16,7 @@ export async function readPlayerHistory(
   id: string,
   root?: string,
   baseUrl?: string
-): Promise<PlayerHistory | null> {
+): Promise<PlayerSnapshot | null> {
   if (!PLAYER_ID.test(id)) return null;
-  return readPublishedJson<PlayerHistory>(`players/${playerSnapshotFile(id)}`, root, baseUrl);
+  return readPublishedJson<PlayerSnapshot>(`players/${playerSnapshotFile(id)}`, root, baseUrl);
 }

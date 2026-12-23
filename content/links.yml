@@ -30,7 +30,7 @@
 - slug: '/standings'
   href: '/standings'
   title: 'Standings'
-  summary: 'Capital Rugby Union standings, scores and fixtures'
+  summary: 'Standings, scores and fixtures for our competitions'
   menu: true
 - slug: '/whereIsPractice'
   href: '/whereIsPractice'

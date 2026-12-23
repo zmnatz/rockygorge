@@ -9,10 +9,16 @@ import { MatchCentre } from '@/components/MatchCentre';
 
 export default function GamePage() {
   const router = useRouter();
-  const { id } = router.query;
+  const { id, comp, season } = router.query;
   const matchId = typeof id === 'string' ? id : undefined;
 
-  const { data, isLoading, error } = useMatch(matchId);
+  const { data, isLoading, error } = useMatch(
+    matchId,
+    // Given by a player page; otherwise the match is looked up by its id.
+    matchId && typeof comp === 'string' && comp && typeof season === 'string' && season
+      ? { id: comp, season, fixture: matchId, sourceType: '2' }
+      : undefined
+  );
 
   if (!router.isReady || isLoading) {
     return (

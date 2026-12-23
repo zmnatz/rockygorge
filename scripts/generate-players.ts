@@ -5,7 +5,7 @@ import {
   leagueResults,
   type MatchCentreData,
 } from '@zmnatz/usa-club-rugby-data';
-import { PLAYERS_SNAPSHOT_DIR, playerSnapshotFile } from '../src/utils/playerHistory';
+import { PLAYERS_SNAPSHOT_DIR, type PlayerSnapshot, playerSnapshotFile } from '../src/utils/playerHistory';
 import { readLeagueFixtures } from './lib/league-fixtures';
 import { logRequestStats } from './lib/log-request-stats';
 import {
@@ -36,16 +36,16 @@ async function generate() {
   }
   console.log('Building player histories from the match archive...');
   try {
-    const results = leagueResults(readLeagueFixtures());
-    const current = results.reduce((latest, fixture) => (fixture.season > latest ? fixture.season : latest), '');
     let archive: ReturnType<typeof readMatchArchive>;
     if (offline) {
       archive = readMatchArchive(archiveDir);
     } else {
+      const results = leagueResults(readLeagueFixtures());
+      const current = results.reduce((latest, fixture) => (fixture.season > latest ? fixture.season : latest), '');
       const fullHistory =
         process.argv.includes('--full-history') || readManifest().matches?.format !== SNAPSHOT_FORMATS.matches;
       const refreshFrom = fullHistory ? '' : current;
-      const saved = fullHistory ? {} : readMatchArchive(archiveDir);
+      const saved = readMatchArchive(archiveDir);
 
       const toFetch = matchesToFetch(results, saved, refreshFrom);
       const { matches, failed } = await fetchMatchesInBatches(toFetch);
@@ -57,15 +57,22 @@ async function generate() {
       const fetched = new Map<string, { season: string; match: MatchCentreData | null }>(
         toFetch.map((fixture) => [fixture.id, { season: fixture.season, match: byId.get(fixture.id) ?? null }])
       );
-      archive = updateArchive(saved, fetched, refreshFrom);
+      archive = updateArchive(saved, fetched, refreshFrom, new Set(results.map(({ compId }) => compId)));
       console.log(`Downloaded ${toFetch.length} matches (${fullHistory ? 'every season' : `${current} and any missing`}).`);
     }
 
-    const all = archivedMatches(archive, results);
+    // The whole archive, not just the standings' competitions: a player's history includes
+    // their games in others.
+    const all = archivedMatches(archive);
+    const compIds = new Map(all.map(({ fixture }) => [fixture.id, fixture.compId]));
     const histories = aggregatePlayerHistory(all);
     const files: Record<string, string> = {};
     for (const [id, history] of histories) {
-      files[playerSnapshotFile(id)] = JSON.stringify(history);
+      const snapshot: PlayerSnapshot = {
+        ...history,
+        compIds: Object.fromEntries(history.games.map(({ fixtureId }) => [fixtureId, compIds.get(fixtureId) ?? ''])),
+      };
+      files[playerSnapshotFile(id)] = JSON.stringify(snapshot);
     }
     if (offline) {
       syncDir(outDir, files);

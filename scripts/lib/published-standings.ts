@@ -1,4 +1,5 @@
 import {
+  type FeedFixture,
   isPlaceholderCrest,
   parseTeamSide,
   type PublishedClub,
@@ -18,6 +19,18 @@ export interface SavedCrests {
 const isReal = (crest: string | undefined): crest is string => !!crest && !isPlaceholderCrest(crest);
 
 const clubOf = (teamName: string) => parseTeamSide(teamName)?.clubName;
+
+/** The ids of the competitions a club has a fixture in. */
+export function competitionsOf(
+  clubName: string,
+  fixtures: (Pick<FeedFixture, 'compId'> & Record<'homeTeam' | 'awayTeam', { name: string }>)[]
+): Set<string> {
+  return new Set(
+    fixtures
+      .filter(({ homeTeam, awayTeam }) => clubOf(homeTeam.name) === clubName || clubOf(awayTeam.name) === clubName)
+      .map(({ compId }) => compId)
+  );
+}
 
 /** Each season's scoring leaders by competition, as published. A competition with no played
  *  game is left out. */

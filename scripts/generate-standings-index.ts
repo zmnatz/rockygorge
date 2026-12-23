@@ -2,25 +2,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   createPublishedClient,
-  type FeedSource,
-  fetchFeeds,
   type PublishedCompetitionFile,
   seasonFile,
 } from '@zmnatz/usa-club-rugby-data';
 import { type CapitalFixture, splitStandingsSnapshot, type StandingsSnapshotIndex } from '../src/api/capital';
-import { currentSeason, readLeagueFixtures } from './lib/league-fixtures';
-import { logRequestStats } from './lib/log-request-stats';
-import { leadersFrom, type SavedCrests, standingsFrom } from './lib/published-standings';
+import { readLeagueFixtures } from './lib/league-fixtures';
+import { competitionsOf, leadersFrom, type SavedCrests, standingsFrom } from './lib/published-standings';
 import { recordRun, skipIfFresh, syncDir, writeFileIfChanged } from './lib/snapshot-freshness';
 import { writeSeasonSnapshot } from './lib/write-season-snapshot';
 
-// The published data covers every club in the country and doesn't say which union runs a
-// competition, so these two feeds say which competitions to show: the Capital union's, and
-// Rocky Gorge's own for the ones it plays outside the union.
-const LEAGUE_FEEDS: FeedSource[] = [
-  { id: 90067, type: 'geographical-union' },
-  { id: 91273, type: 'club' },
-];
+// The standings show only the competitions this club plays in.
+const CLUB = 'Rocky Gorge';
 
 function savedCrests(fixtures: CapitalFixture[], clubCrestsFile: string): SavedCrests {
   const teams: Record<string, string> = {};
@@ -44,23 +36,21 @@ async function generate() {
   }
   console.log('Building standings from the published club rugby data...');
   const saved = hasSaved ? readLeagueFixtures() : [];
-  const savedIds = new Set(saved.map((fixture) => fixture.compId));
-  // Past seasons' competitions are already known, so only the current season is asked for.
-  const feeds = await fetchFeeds(LEAGUE_FEEDS, hasSaved ? currentSeason() : '');
-  const ids = new Set([...savedIds, ...feeds.flat().map((fixture) => fixture.compId)].filter(Boolean));
-
   const client = createPublishedClient();
+  const seasonFixtures = await Promise.all([
+    client.fixtures(),
+    ...(await client.seasons()).map(async ({ slug }) => (await client.season(slug)).fixtures),
+  ]);
+  const ids = competitionsOf(CLUB, seasonFixtures.flat());
+  // Dropping games already on the site would be silent, so the snapshot stays instead.
+  const gone = [...competitionsOf(CLUB, saved)].filter((id) => !ids.has(id));
+  if (gone.length > 0) throw new Error(`No longer published: competitions ${gone.join(', ')}`);
+
   const competitions: PublishedCompetitionFile[] = [];
   for (const id of ids) {
     const competition = await client.competition(id);
-    if (competition) {
-      competitions.push(competition);
-    } else if (savedIds.has(id)) {
-      // Dropping games already on the site would be silent, so the snapshot stays instead.
-      throw new Error(`Competition ${id} is no longer published`);
-    } else {
-      console.warn(`Competition ${id} isn't published yet; leaving it out.`);
-    }
+    if (!competition) throw new Error(`Competition ${id} has fixtures but no published file`);
+    competitions.push(competition);
   }
   competitions.sort((a, b) => b.season.localeCompare(a.season) || a.id.localeCompare(b.id));
 
@@ -80,7 +70,6 @@ async function generate() {
   console.log(
     `Saved ${snapshot.fixtures.length} fixtures and ${Object.keys(snapshot.ladders).length} ladders across ${index.seasons.length} seasons to public/data/standings/`
   );
-  logRequestStats('standings');
 }
 
 generate().catch((err) => {

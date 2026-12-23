@@ -30,16 +30,23 @@ export function matchesToFetch<Fixture extends ArchiveFixture>(
 }
 
 /** The archive after a download: locked seasons keep what they had plus anything
- *  new, and seasons from `refreshFrom` on hold only what was just downloaded, so a
- *  fixture dropped from the schedule goes too. */
+ *  new. Seasons from `refreshFrom` on hold only what was just downloaded for the
+ *  scheduled competitions, so a fixture dropped from the schedule goes too. Matches of
+ *  competitions that aren't scheduled any more stay as they were, for the player pages. */
 export function updateArchive(
   archive: MatchArchive,
   fetched: Map<string, { season: string; match: MatchCentreData | null }>,
   refreshFrom: string,
+  scheduled: Set<string>,
 ): MatchArchive {
   const next: MatchArchive = {};
   for (const [season, matches] of Object.entries(archive)) {
-    if (season < refreshFrom) next[season] = { ...matches };
+    next[season] =
+      season < refreshFrom
+        ? { ...matches }
+        : Object.fromEntries(
+            Object.entries(matches).filter(([, match]) => match && !scheduled.has(match.fixture.compId)),
+          );
   }
   for (const [id, { season, match }] of fetched) {
     next[season] = { ...next[season], [id]: match };
@@ -47,12 +54,9 @@ export function updateArchive(
   return next;
 }
 
-/** The stored details for the schedule's fixtures, leaving out those with none. */
-export function archivedMatches(archive: MatchArchive, fixtures: ArchiveFixture[]): MatchCentreData[] {
-  return fixtures.flatMap((fixture) => {
-    const match = archive[fixture.season]?.[fixture.id];
-    return match ? [match] : [];
-  });
+/** Every stored match, leaving out those with no details. */
+export function archivedMatches(archive: MatchArchive): MatchCentreData[] {
+  return Object.values(archive).flatMap((matches) => Object.values(matches).filter((match) => match !== null));
 }
 
 export function readMatchArchive(dir: string): MatchArchive {
