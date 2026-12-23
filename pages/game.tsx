@@ -16,7 +16,7 @@ export default function GamePage() {
     matchId,
     // Given by a player page; otherwise the match is looked up by its id.
     matchId && typeof comp === 'string' && comp && typeof season === 'string' && season
-      ? { id: comp, season, fixture: matchId, sourceType: '2' }
+      ? { id: matchId, compId: comp, season }
       : undefined
   );
 

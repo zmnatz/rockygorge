@@ -12,26 +12,26 @@ import Link from 'next/link';
 import Head from 'next/head';
 import { useMemo, useState } from 'react';
 import { visuallyHidden } from '@mui/utils';
+import type { PublishedPlayerHistory } from '@zmnatz/usa-club-rugby-data/club';
 import { eligibilityPlayerUrl } from '@/utils/eligibilitySite';
-import type { PlayerSnapshot } from '@/utils/playerHistory';
-import { readClubPlayerIds, readPlayerHistory, REVALIDATE_SECONDS } from '@/utils/clubRugbyServer';
+import { club, REVALIDATE_SECONDS } from '@/utils/clubRugbyServer';
 
 // Rocky Gorge's players' pages are built. Anyone else's is rendered from the published match
-// data on its first request, which can be slow. Both are made again at most hourly (ADR 019).
+// data on its first request. Both are made again at most hourly (ADR 019).
 // An id those matches don't name is a 404.
 export const getStaticPaths: GetStaticPaths = async () => ({
-  paths: (await readClubPlayerIds()).map((id) => ({ params: { id } })),
+  paths: (await club.playerIds()).map((id) => ({ params: { id } })),
   fallback: 'blocking',
 });
 
-export const getStaticProps: GetStaticProps<{ history: PlayerSnapshot }> = async ({ params }) => {
-  const history = typeof params?.id === 'string' ? await readPlayerHistory(params.id) : null;
+export const getStaticProps: GetStaticProps<{ history: PublishedPlayerHistory }> = async ({ params }) => {
+  const history = typeof params?.id === 'string' ? await club.player(params.id) : null;
   return { ...(history ? { props: { history } } : { notFound: true as const }), revalidate: REVALIDATE_SECONDS };
 };
 
 // Names the competition, as the match may be in one the standings don't have.
-const matchHref = (history: PlayerSnapshot, { fixtureId, season }: { fixtureId: string; season: string }) =>
-  `/game?${new URLSearchParams({ id: fixtureId, comp: history.compIds[fixtureId] ?? '', season })}`;
+const matchHref = (history: PublishedPlayerHistory, { fixtureId, season }: { fixtureId: string; season: string }) =>
+  `/game?${new URLSearchParams({ id: fixtureId, comp: history.competitionIds[fixtureId] ?? '', season })}`;
 
 // Rendered on the server, so dates are in the club's time zone, not the server's.
 const formatDate = (dateTime: string) =>
@@ -42,7 +42,7 @@ const formatDate = (dateTime: string) =>
     timeZone: 'America/New_York',
   });
 
-export default function PlayerPage({ history }: { history: PlayerSnapshot }) {
+export default function PlayerPage({ history }: { history: PublishedPlayerHistory }) {
   return (
     <Box sx={{ py: 4, px: 2, maxWidth: 900, mx: 'auto' }}>
       <Breadcrumbs aria-label="breadcrumb" sx={{ mb: 2 }}>
@@ -56,7 +56,7 @@ export default function PlayerPage({ history }: { history: PlayerSnapshot }) {
   );
 }
 
-function PlayerHistoryView({ history }: { history: PlayerSnapshot }) {
+function PlayerHistoryView({ history }: { history: PublishedPlayerHistory }) {
   const [season, setSeason] = useState<string>('all');
   const seasons = useMemo(
     () =>

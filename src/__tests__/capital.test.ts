@@ -3,7 +3,6 @@ import {
   ALL,
   compareCompNames,
   compsOf,
-  defaultSeason,
   divisionRank,
   filterFixtures,
   findTeamIdentity,
@@ -14,7 +13,6 @@ import {
   isSevensComp,
   parseTeamIdentity,
   resultsOf,
-  seasonsOf,
   teamIdentities,
   upcomingOf,
   type CapitalFixture,
@@ -164,17 +162,6 @@ describe('divisionRank / compareCompNames', () => {
   });
 });
 
-describe('seasonsOf', () => {
-  it('returns unique seasons newest first', () => {
-    const fixtures = [
-      fixture('1', { season: '2024/2025' }),
-      fixture('2', { season: '2025/2026' }),
-      fixture('3', { season: '2024/2025' }),
-    ];
-    expect(seasonsOf(fixtures)).toEqual(['2025/2026', '2024/2025']);
-  });
-});
-
 describe('compsOf', () => {
   it('dedupes competitions and sorts by name', () => {
     const fixtures = [
@@ -279,20 +266,6 @@ describe('resultsOf / upcomingOf', () => {
     });
     expect(isResult(pending)).toBe(false);
     expect(upcomingOf([pending])).toHaveLength(1);
-  });
-});
-
-describe('defaultSeason', () => {
-  it('prefers the newest season with results', () => {
-    const fixtures = [
-      fixture('1', {
-        season: '2026/2027',
-        homeTeam: { name: 'A', score: '', crest: '' },
-        awayTeam: { name: 'B', score: '', crest: '' },
-      }),
-      fixture('2', { season: '2025/2026' }),
-    ];
-    expect(defaultSeason(fixtures)).toBe('2025/2026');
   });
 });
 

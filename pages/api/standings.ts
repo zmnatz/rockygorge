@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { type League, readLeague, REVALIDATE_SECONDS } from '@/utils/clubRugbyServer';
+import { club, readStandings, REVALIDATE_SECONDS } from '@/utils/clubRugbyServer';
 
 // Parts of the league the standings page isn't built with, for the browser:
 //   ?season=2025/2026          that season's fixtures and tables
@@ -9,25 +9,22 @@ import { type League, readLeague, REVALIDATE_SECONDS } from '@/utils/clubRugbySe
 // for up to a day if that fails.
 const CACHE_CONTROL = `public, s-maxage=${REVALIDATE_SECONDS}, stale-while-revalidate=86400, stale-if-error=86400`;
 
-function find({ seasons, leaders }: League, query: NextApiRequest['query']) {
-  const { season, match } = query;
+async function find({ season: name, match, leaders }: NextApiRequest['query']) {
   if (typeof match === 'string') {
-    return Object.values(seasons)
-      .flatMap(({ fixtures }) => fixtures)
-      .find(({ id }) => id === match);
+    return (await club.standings()).seasons.flatMap(({ fixtures }) => fixtures).find(({ id }) => id === match);
   }
-  const from = 'leaders' in query ? leaders : seasons;
-  return typeof season === 'string' && Object.hasOwn(from, season) ? from[season] : undefined;
+  if (typeof name !== 'string') return undefined;
+  const { season } = await readStandings(name);
+  return season && leaders !== undefined ? club.leaders(name) : season;
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  let league: League;
+  let found: Awaited<ReturnType<typeof find>>;
   try {
-    league = await readLeague();
+    found = await find(req.query);
   } catch {
     return res.status(502).json({ error: 'The standings could not be read.' });
   }
-  const found = find(league, req.query);
   res.setHeader('Cache-Control', found ? CACHE_CONTROL : 'public, s-maxage=60');
   return found ? res.status(200).json(found) : res.status(404).json({ error: 'Not found.' });
 }

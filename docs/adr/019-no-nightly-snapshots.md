@@ -4,16 +4,16 @@
 
 A nightly GitHub Action used to pull matches and scores from the CMS, commit them (`public/data`, `public/crests`, `.cache/matches`) and so trigger a build. The USA Club Rugby eligibility site already publishes the same data each night, so this was a second copy with its own job, archive and formats.
 
-`src/utils/clubRugbyServer.ts` now reads that site's files when a page is made.
+The server now reads that site's files when a page is made, through the data package's `createClubSite` (`@zmnatz/usa-club-rugby-data/club`, its ADR 030). `src/utils/clubRugbyServer.ts` sets it up. The package works out which competitions Rocky Gorge plays in, each team's crest and every player's games, so none of that is here.
 
 Decisions, so they are not "fixed" later:
 
-- **On the server only.** The published files can't be read from another site's browser pages (no CORS header), and a player's history needs every match in the region, about 41 MB in 141 files. `/api/standings` gives the browser the parts of the standings that aren't in the page.
+- **On the server only.** The published files can't be read from another site's browser pages (no CORS header), and the files are large. `/api/standings` gives the browser the parts of the standings that aren't in the page.
 - **Pages are made again at most hourly** (`revalidate`). If the published data can't be read then, the page already made stays. A page nobody has opened since the last deploy has nothing to fall back on, so it fails until the data is back.
-- **Rocky Gorge's players' pages are made by the build**, so nobody waits for them and they are there if the published data isn't. Anyone else's is made when it is first opened, which took 15 seconds on a server that had read nothing yet, and well under a second after that.
+- **Rocky Gorge's players' pages are made by the build**, so nobody waits for them and they are there if the published data isn't. Anyone else's is made when it is first opened.
 - **A build needs the published data**, because it makes `/standings` and those player pages. If it can't be read the build fails and the last deploy stays.
 - **The home and Gameday pages don't fail.** They start with no scores and the browser reads the live ones.
-- **Player pages cover the region, found by competition name** (`REGION`), plus every competition Rocky Gorge plays in. The published data doesn't say which union runs a competition, and a player's games in D4 and 7s belong on their page. A new competition with an unusual name needs adding there.
+- **Player pages have every game in the published data**, in any competition and part of the country, so D4, 7s and games for other clubs are included.
 - **Coaches have no pages, and coached games aren't on a player's page.** The published data has no id for a coach. This removed 161 pages.
-- **The CMS is still read for what can't wait a night:** the scores ticker, Gameday and match pages, all from the browser.
+- **The CMS is still read for what can't wait a night:** the scores ticker, Gameday and match pages (`fetchLiveMatch` in the package), all from the browser.
 - **Crests are the CMS's own images**, resized by Netlify's image CDN on its deploys (`crestSrc`). `netlify.toml` lists the one address it may read.

@@ -1,17 +1,9 @@
-import type { CompLadder, FeedFixture } from '@zmnatz/usa-club-rugby-data';
+import type { CompetitionLeaders } from '@zmnatz/usa-club-rugby-data';
+import type { ClubSiteFixture, ClubSiteSeason } from '@zmnatz/usa-club-rugby-data/club';
 import { useQuery } from '@tanstack/react-query';
 
-export interface CapitalTeam {
-  name: string;
-  score: string;
-  crest: string;
-}
-
-/** A published fixture with each team's crest (`readLeague`). */
-export interface CapitalFixture extends Omit<FeedFixture, 'homeTeam' | 'awayTeam'> {
-  homeTeam: CapitalTeam;
-  awayTeam: CapitalTeam;
-}
+/** A published fixture with each team's crest. */
+export type CapitalFixture = ClubSiteFixture;
 
 async function fetchLeague<T>(query: Record<string, string>): Promise<T | null> {
   try {
@@ -26,8 +18,8 @@ async function fetchLeague<T>(query: Record<string, string>): Promise<T | null> 
 /** A fixture on the standings page, in any season, by its id. */
 export const findSavedFixture = (matchId: string) => fetchLeague<CapitalFixture>({ match: matchId });
 
-/** One season's scoring leaders, by season name. */
-export const fetchLeaders = <T>(season: string) => fetchLeague<T>({ season, leaders: '' });
+/** One season's scoring leaders by competition id, by season name. */
+export const fetchLeaders = (season: string) => fetchLeague<Record<string, CompetitionLeaders>>({ season, leaders: '' });
 
 // Loads the standings for one season (the wanted one, else the index's default).
 //
@@ -35,14 +27,14 @@ export const fetchLeaders = <T>(season: string) => fetchLeague<T>({ season, lead
 // visit with no `?season=` shows the standings without a request.
 export interface InitialStandings {
   index: StandingsSnapshotIndex;
-  season: SeasonSnapshot;
+  season: ClubSiteSeason;
 }
 
 export function useStandingsSnapshot(wantedSeason: string | undefined, { index, season: initial }: InitialStandings) {
   const season = wantedSeason && index.seasons.includes(wantedSeason) ? wantedSeason : index.defaultSeason;
   const query = useQuery({
     queryKey: ['standings', season],
-    queryFn: () => fetchLeague<SeasonSnapshot>({ season }),
+    queryFn: () => fetchLeague<ClubSiteSeason>({ season }),
     initialData: season === initial.season ? initial : undefined,
     staleTime: Number.POSITIVE_INFINITY,
   });
@@ -53,14 +45,6 @@ export interface StandingsSnapshotIndex {
   generatedAt: string;
   defaultSeason: string;
   seasons: string[];
-}
-
-/** What the standings page shows of one season. */
-export interface SeasonSnapshot {
-  season: string;
-  fixtures: CapitalFixture[];
-  /** By `ladderSnapshotKey`. A competition with no published table has none. */
-  ladders: Record<string, CompLadder>;
 }
 
 export interface FixtureFilters {
@@ -205,13 +189,6 @@ export function compareCompNames(a: string, b: string): number {
   return divisionRank(a) - divisionRank(b) || a.localeCompare(b);
 }
 
-export function seasonsOf(fixtures: CapitalFixture[]): string[] {
-  return [...new Set(fixtures.map((fixture) => fixture.season))]
-    .filter(Boolean)
-    .sort()
-    .reverse();
-}
-
 export interface CompOption {
   compId: string;
   compName: string;
@@ -288,18 +265,6 @@ export function upcomingOf(
     );
 }
 
-// Newest season that has at least one result, so the standings tab lands on
-// a table with data instead of an unplayed future season.
-export function defaultSeason(fixtures: CapitalFixture[]): string {
-  const seasons = seasonsOf(fixtures);
-  for (const season of seasons) {
-    if (fixtures.some((fixture) => fixture.season === season && isResult(fixture))) {
-      return season;
-    }
-  }
-  return seasons[0] ?? '';
-}
-
 // Groups fixtures by calendar day, then by division within each day.
 // Date order follows the incoming order (resultsOf = newest first,
 // upcomingOf = soonest first); divisions sort alphabetically.
@@ -357,8 +322,4 @@ export function groupFixturesByDate(fixtures: CapitalFixture[]): FixtureDateGrou
         .sort((a, b) => compareCompNames(a.compName, b.compName)),
     };
   });
-}
-
-export function ladderSnapshotKey(compId: string, season: string): string {
-  return `${compId}|${season}`;
 }

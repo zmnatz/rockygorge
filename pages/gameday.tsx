@@ -172,17 +172,7 @@ function GamedayDay({
   const clubFixture = match
     ? fixtures.find((fixture) => fixture.id === match.fixture.id)
     : undefined;
-  const centreQuery = useMatch(
-    match?.fixture.id,
-    clubFixture
-      ? {
-          id: clubFixture.compId,
-          season: clubFixture.season,
-          fixture: clubFixture.id,
-          sourceType: clubFixture.sourceType ?? '2',
-        }
-      : undefined
-  );
+  const centreQuery = useMatch(match?.fixture.id, clubFixture);
 
   const status = clubFixture
     ? matchStatus({ status: clubFixture.status, isLive: clubFixture.isLive })

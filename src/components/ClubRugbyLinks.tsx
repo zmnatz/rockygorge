@@ -24,7 +24,7 @@ const SX: SxProps<Theme> = {
   // Player links in a table are plain anchors, which would be the browser's blue.
   '& th a:not(.MuiLink-root)': { color: 'primary.main' },
   '& th a:not(.MuiLink-root):hover': { textDecoration: 'underline' },
-  // Fixes components 0.9.0: the hidden "(didn't come on)" after a substitute's name is meant
+  // Fixes components 0.9.1: the hidden "(didn't come on)" after a substitute's name is meant
   // to be 1px, but `sx` reads 1 as 100%, which makes the page scroll sideways.
   '& [aria-label$="team sheet"] li > span.MuiBox-root:last-child': { width: '1px', height: '1px' },
 };

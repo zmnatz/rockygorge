@@ -19,7 +19,7 @@ import type { Score } from '@/components/Scores/types';
 import { LeadersTable, StandingsTable, TeamSummary } from '@/components/Scoreboard';
 import type { CompetitionLeaders, LadderPool } from '@zmnatz/usa-club-rugby-data';
 import { useLeadersSeason } from '@/api/leaders';
-import { readLeague, REVALIDATE_SECONDS } from '@/utils/clubRugbyServer';
+import { readStandings, REVALIDATE_SECONDS } from '@/utils/clubRugbyServer';
 import {
   ALL,
   compsOf,
@@ -28,7 +28,6 @@ import {
   groupFixturesByDate,
   isLeagueComp,
   isResult,
-  ladderSnapshotKey,
   resultsOf,
   teamIdentities,
   upcomingOf,
@@ -82,8 +81,9 @@ function queryParam(value: string | string[] | undefined): string | undefined {
 // The default season is in the page, so the first view needs no request. Made again hourly; if
 // the published data can't be read then, the page already made stays.
 export const getStaticProps: GetStaticProps<StandingsPageProps> = async () => {
-  const { index, seasons } = await readLeague();
-  return { props: { initial: { index, season: seasons[index.defaultSeason] } }, revalidate: REVALIDATE_SECONDS };
+  const { index, season } = await readStandings();
+  if (!season) throw new Error('The published data has no season.');
+  return { props: { initial: { index, season } }, revalidate: REVALIDATE_SECONDS };
 };
 
 interface StandingsPageProps {
@@ -193,7 +193,7 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
   const ladderSeason = season;
 
   // A division without a ladder in the snapshot publishes no table.
-  const ladder = standingsSnapshot.snapshot?.ladders[ladderSnapshotKey(ladderCompId, ladderSeason)];
+  const ladder = standingsSnapshot.snapshot?.ladders[ladderCompId];
   const ladderPending = !ladder && (standingsSnapshot.isPending || !seasonLoaded);
 
   // Division-wide results feed the streak column; the team filter only
@@ -211,7 +211,7 @@ export default function StandingsPage({ initial }: StandingsPageProps) {
   );
   // Leaders load only while their tab is open, one season's file at a time.
   const leaders = useLeadersSeason(season, tab === 'leaders');
-  const divisionLeaders = leaders.data?.divisions[ladderCompId];
+  const divisionLeaders = leaders.data?.[ladderCompId];
 
   const visiblePools = useMemo(() => {
     const pools = ladder?.ladderPools ?? [];
