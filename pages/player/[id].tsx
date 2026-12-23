@@ -14,11 +14,15 @@ import { useMemo, useState } from 'react';
 import { visuallyHidden } from '@mui/utils';
 import { eligibilityPlayerUrl } from '@/utils/eligibilitySite';
 import type { PlayerSnapshot } from '@/utils/playerHistory';
-import { readPlayerHistory, REVALIDATE_SECONDS } from '@/utils/clubRugbyServer';
+import { readClubPlayerIds, readPlayerHistory, REVALIDATE_SECONDS } from '@/utils/clubRugbyServer';
 
-// No player page is built: each is rendered from the published match data on its first
-// request, then again at most hourly (ADR 019). An id those matches don't name is a 404.
-export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: 'blocking' });
+// Rocky Gorge's players' pages are built. Anyone else's is rendered from the published match
+// data on its first request, which can be slow. Both are made again at most hourly (ADR 019).
+// An id those matches don't name is a 404.
+export const getStaticPaths: GetStaticPaths = async () => ({
+  paths: (await readClubPlayerIds()).map((id) => ({ params: { id } })),
+  fallback: 'blocking',
+});
 
 export const getStaticProps: GetStaticProps<{ history: PlayerSnapshot }> = async ({ params }) => {
   const history = typeof params?.id === 'string' ? await readPlayerHistory(params.id) : null;

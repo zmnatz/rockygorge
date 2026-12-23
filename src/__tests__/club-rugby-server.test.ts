@@ -8,7 +8,7 @@ import {
 } from '@zmnatz/usa-club-rugby-data';
 import { describe, expect, it, vi } from 'vitest';
 import { ladderSnapshotKey } from '@/api/capital';
-import { readClubScores, readLeague, readPlayerHistory } from '@/utils/clubRugbyServer';
+import { readClubPlayerIds, readClubScores, readLeague, readPlayerHistory } from '@/utils/clubRugbyServer';
 
 const NOW = '2026/2027';
 const PAST = '2025/2026';
@@ -133,6 +133,17 @@ describe('readClubScores', () => {
   it("is empty when the published data can't be read, so the page still renders", async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(await readClubScores(client(['fixtures.json']))).toEqual([]);
+  });
+});
+
+describe('readClubPlayerIds', () => {
+  it('has the players on a Rocky Gorge team sheet, and nobody else', async () => {
+    const ids = await readClubPlayerIds(client());
+    expect(ids).toContain('sam');
+    for (const id of ids) {
+      const history = await readPlayerHistory(id, client());
+      expect(history?.games.some(({ teamName }) => teamName.startsWith('Rocky Gorge'))).toBe(true);
+    }
   });
 });
 

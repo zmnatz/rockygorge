@@ -247,6 +247,12 @@ const readPlayers = oncePerClient(async (client) => {
   };
 });
 
+/** The ids of everyone who has been on a Rocky Gorge team sheet. */
+export async function readClubPlayerIds(client?: Client): Promise<string[]> {
+  const { histories } = await readPlayers(client);
+  return [...histories].filter(([, { games }]) => games.some((game) => clubOf(game.teamName) === CLUB)).map(([id]) => id);
+}
+
 /** A player's games and scores, or null when the published matches don't name them. */
 export async function readPlayerHistory(id: string, client?: Client): Promise<PlayerSnapshot | null> {
   const { histories, compIds } = await readPlayers(client);

@@ -1,6 +1,6 @@
 # Player pages are rendered on request, at /player/<cms-id>
 
-**[ADR 019](019-no-nightly-snapshots.md) replaces the snapshots and how often a page is made again.** The addresses, redirects and calendar pages described here still stand.
+**[ADR 019](019-no-nightly-snapshots.md) replaces the snapshots and how often a page is made again, and has the build make Rocky Gorge's players' pages.** The addresses, redirects and calendar pages described here still stand.
 
 **The first page rendered on request, which [ADR 014](014-nextjs-runtime.md) moved to Netlify's Next.js runtime for.**
 
