@@ -2,10 +2,12 @@ months: 3
 filters:
   - name: Training
     limit: 2
-    matches: practice|training|wrestling
+    matches: practice|training|wrestling|running
     hideSummary: true
   - name: Events
-    notMatches: practice|board|OG|training|wrestling|RG @|D1|D3|Rocky Gorge vs|Rocky Gorge @|RG vs|volunteering
+    notMatches: >-
+      practice|running|board|OG|training|wrestling|RG @|D1|D3|Rocky Gorge
+      vs|Rocky Gorge @|RG vs|volunteering
   - name: Board Meetings
     hideSummary: true
     matches: Board
